@@ -1,6 +1,19 @@
-FROM oven/bun AS builder
+ARG BUN_IMAGE=docker.1ms.run/oven/bun:1.4.5
+ARG CADDY_IMAGE=docker.1ms.run/library/caddy:2-alpine
+
+FROM ${BUN_IMAGE} AS builder
 
 WORKDIR /app
+
+ARG NPM_REGISTRY=https://mirrors.huaweicloud.com/repository/npm
+
+COPY package.json bun.lock ./
+
+# Registry overrides must also cover the Vectorizer WASM tarball in the manifest and lockfile.
+RUN sed -i "s|https://mirrors\.huaweicloud\.com/repository/npm/|${NPM_REGISTRY%/}/|g" package.json bun.lock \
+    && bun install --frozen-lockfile --ignore-scripts --registry "${NPM_REGISTRY}"
+
+COPY . ./
 
 ARG PUB_ENV=production
 ARG PUB_HOSTNAME
@@ -12,15 +25,9 @@ ENV PUB_HOSTNAME=${PUB_HOSTNAME}
 ENV PUB_PLAUSIBLE_URL=${PUB_PLAUSIBLE_URL}
 ENV PUB_DISABLE_ALL_EXTERNAL_REQUESTS=${PUB_DISABLE_ALL_EXTERNAL_REQUESTS}
 
-COPY package.json bun.lock ./
+RUN --network=none bun run build
 
-RUN bun install --frozen-lockfile
-
-COPY . ./
-
-RUN bun run build
-
-FROM caddy:2-alpine
+FROM ${CADDY_IMAGE}
 
 EXPOSE 80/tcp
 

@@ -8,11 +8,17 @@ VERT listens on container port `80`. Docker Compose publishes it on host port `8
 
 ### Using Docker Compose in BaoTa
 
-Upload the project source with its `docker-compose.yml`. From a terminal in the uploaded project directory, build and start the service:
+Upload the project source with its `docker-compose.yml` and shell scripts. From a terminal in the uploaded project directory, build and start the service:
 
 ```shell
-docker compose up -d --build
+./build_up_server.sh
 ```
+
+- `./build_server.sh` builds the `vert` image.
+- `./up_server.sh` starts VERT in the background using the local image. If the image is missing, run the build script first.
+- `./build_up_server.sh` starts VERT only after a successful build.
+
+The Docker build uses Bun and Caddy images from `docker.1ms.run` and installs npm packages from Huawei Cloud. The translation plugins are installed as locked npm dependencies, and the build compiles the site with networking disabled after package installation. Compose disables the site's optional analytics requests by default. If you use a different mirror or an internal registry, set `BUN_IMAGE`, `CADDY_IMAGE` and/or `NPM_REGISTRY` in the project's `.env` file or shell environment.
 
 Manage the running service in BaoTa under **Docker → 容器编排**. If you create the Compose project in the panel, use the uploaded source directory as the build context. [BaoTa Compose documentation](https://docs.bt.cn/user-guide/docker/compose)
 

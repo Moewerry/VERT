@@ -19,6 +19,8 @@
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
 		"@inlang/paraglide-js": "^2.29.3",
+		"@inlang/plugin-m-function-matcher": "2.4.4",
+		"@inlang/plugin-message-format": "4.6.2",
 		"@poppanator/sveltekit-svg": "^7.0.1",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.2.0",
@@ -58,7 +60,7 @@
 		"@imagemagick/magick-wasm": "^0.0.46",
 		"@lucide/svelte": "^1.72.0",
 		"@neplex/vectorizer": "^0.1.0",
-		"@neplex/vectorizer-wasm32-wasi": "https://registry.npmjs.org/@neplex/vectorizer-wasm32-wasi/-/vectorizer-wasm32-wasi-0.1.0.tgz",
+		"@neplex/vectorizer-wasm32-wasi": "https://mirrors.huaweicloud.com/repository/npm/@neplex/vectorizer-wasm32-wasi/-/vectorizer-wasm32-wasi-0.1.0.tgz",
 		"byte-data": "^19.0.1",
 		"client-zip": "^2.5.1",
 		"clsx": "^2.1.1",
