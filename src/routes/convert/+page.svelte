@@ -13,7 +13,7 @@
 	} from "#lib/converters";
 	import { effects, files, gradientColor } from "#lib/store/index.svelte";
 	import { VertFile } from "#lib/types";
-	import { DownloadIcon, RotateCwIcon, XIcon } from "@lucide/svelte";
+	import { DownloadIcon, FileMusicIcon, RotateCwIcon, XIcon } from "@lucide/svelte";
 	import { m } from "#lib/paraglide/messages";
 	import { MAX_ARRAY_BUFFER_SIZE } from "#lib/store/index.svelte";
 	import { GB } from "#lib/util/consts";
@@ -82,6 +82,7 @@
 	{@const currentConverter = getCurrentConverter(file)}
 	{@const fileType = getFileType(file, currentConverter?.name)}
 	{@const { icon: Icon, accent } = fileTypeAppearance[fileType]}
+	{@const PreviewIcon = fileType === "audio" ? FileMusicIcon : Icon}
 	{@const isInitializing =
 		currentConverter?.status === "idle" ||
 		currentConverter?.status === "downloading" ||
@@ -229,11 +230,7 @@
 								<div
 									class="file-type-tile flex h-full w-full items-center justify-center"
 								>
-									<span
-										class="flex size-16 items-center justify-center rounded-2xl bg-white/55"
-									>
-										<Icon size="32" />
-									</span>
+									<PreviewIcon size="56" />
 								</div>
 							{/if}
 						</div>
@@ -328,10 +325,6 @@
 
 <style>
 	.conversion-items :global(.file-conversion-card) {
-		background-color: color-mix(
-			in srgb,
-			var(--file-type-accent) 16%,
-			var(--bg-panel)
-		);
+		background-color: #ffffff;
 	}
 </style>

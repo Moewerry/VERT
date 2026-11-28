@@ -165,11 +165,7 @@ body {
 
 .file-type-tile {
 	color: var(--fg-on-accent);
-	background: linear-gradient(
-		145deg,
-		color-mix(in srgb, var(--file-type-accent) 38%, white),
-		var(--file-type-accent)
-	);
+	background: var(--file-type-accent);
 }
 
 .transition {
@@ -183,16 +179,8 @@ body {
 @layer components {
 	.inset-frame {
 		position: relative;
-	}
-
-	.inset-frame::before {
-		content: "";
-		position: absolute;
-		inset: 4px;
 		border: var(--frame-border-width, 1px) var(--frame-border-style, solid)
 			var(--frame-border-color, var(--border-accent-subtle));
-		border-radius: inherit;
-		pointer-events: none;
 	}
 
 	select {
