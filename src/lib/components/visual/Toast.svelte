@@ -27,7 +27,7 @@
 		"additional" in props.toast ? props.toast.additional : {};
 
 	const colors = {
-		success: "purple",
+		success: "green",
 		error: "red",
 		info: "blue",
 		warning: "pink",
@@ -53,7 +53,7 @@
 	const colourVariants = [
 		"border-accent-pink-alt",
 		"border-accent-red-alt",
-		"border-accent-purple-alt",
+		"border-accent-green-alt",
 		"border-accent-blue-alt",
 	];
 </script>
@@ -74,12 +74,12 @@
 	<div class="flex w-full flex-row items-center justify-between gap-4">
 		<div class="flex items-center gap-4">
 			<Icon
-				class="h-6 w-6 flex-shrink-0 text-black"
+				class="h-6 w-6 flex-shrink-0 text-on-accent"
 				size="24"
 				fill="none"
 			/>
 			<p
-				class={clsx("whitespace-pre-wrap text-black", {
+				class={clsx("whitespace-pre-wrap text-on-accent", {
 					"font-normal": !title,
 				})}
 			>
@@ -91,7 +91,7 @@
 			</p>
 		</div>
 		<button
-			class="flex-shrink-0 text-gray-600 hover:text-black"
+			class="flex-shrink-0 text-on-accent hover:opacity-70"
 			onclick={() => ToastManager.remove(id)}
 		>
 			<XIcon size="16" />

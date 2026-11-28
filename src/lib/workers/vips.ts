@@ -56,9 +56,6 @@ const conversionOptions = (
 ): Record<string, unknown> => {
 	const options: Record<string, unknown> = {};
 
-	if (!settings.metadata || settings.metadata === "false")
-		options.strip = true;
-
 	const quality = Number(settings.quality ?? settings.compression);
 	if (!Number.isNaN(quality) && quality > 0 && !NO_QUALITY.has(to))
 		options.Q = Math.min(100, quality);

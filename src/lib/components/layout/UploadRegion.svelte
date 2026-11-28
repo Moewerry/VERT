@@ -9,9 +9,8 @@
 	<div
 		class={clsx(
 			"pointer-events-none fixed z-[100] h-screen w-screen opacity-40 blur-2xl dynadark:opacity-20",
-			$effects ? "dragoverlay" : "bg-accent-blue",
+			$effects ? "dragoverlay" : "bg-accent",
 		)}
-		class:_dragover={dropping && $effects}
 		transition:fade={{
 			duration,
 			easing: quintOut,
@@ -25,23 +24,12 @@
 	}
 
 	@keyframes dragoverlay-animation {
-		0% {
-			@apply bg-accent-pink;
-		}
-
-		25% {
-			@apply bg-accent-blue;
+		0%,
+		100% {
+			@apply bg-accent;
 		}
 
 		50% {
-			@apply bg-accent-purple;
-		}
-
-		75% {
-			@apply bg-accent-red;
-		}
-
-		100% {
 			@apply bg-accent-pink;
 		}
 	}

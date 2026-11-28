@@ -1,326 +1,105 @@
 <script lang="ts">
-	import FancyTextInput from "#lib/components/functional/FancyInput.svelte";
 	import Panel from "#lib/components/visual/Panel.svelte";
-	import {
-		PauseIcon,
-		PlayIcon,
-		RefreshCwIcon,
-		ChevronDownIcon,
-	} from "@lucide/svelte";
+	import { RefreshCwIcon } from "@lucide/svelte";
 	import type { ISettings } from "./index.svelte";
 	import { m } from "#lib/paraglide/messages";
 	import FancyInput from "#lib/components/functional/FancyInput.svelte";
-	import { effects, sanitize } from "#lib/store/index.svelte";
-	import FormatDropdown from "#lib/components/functional/FormatDropdown.svelte";
-	import { categories } from "#lib/converters";
-	import clsx from "clsx";
 
 	const { settings = $bindable() }: { settings: ISettings } = $props();
-	let showAdvanced = $state(false);
+	const id = $props.id();
+	const filenameTokens = [
+		["%name%", "settings.conversion.filename.original_name"],
+		["%extension%", "settings.conversion.filename.original_extension"],
+		["%date%", "settings.conversion.filename.date"],
+		["%time%", "settings.conversion.filename.time"],
+		["%datetime%", "settings.conversion.filename.datetime"],
+		["%unix%", "settings.conversion.filename.unix"],
+	] as const;
 </script>
 
-<Panel class="flex flex-col gap-8 p-6">
-	<div class="flex flex-col gap-4">
+<Panel class="flex flex-col gap-8 border border-[--border-accent-subtle] p-6">
+	<div class="conversion-settings flex flex-col gap-4">
 		<h2 class="text-2xl font-bold">
 			<RefreshCwIcon
 				size="40"
-				class="-mt-1 mr-2 inline-block rounded-full bg-accent p-2"
-				color="black"
+				class="-mt-1 mr-2 inline-block rounded-full bg-accent p-2 text-on-accent"
 			/>
 			{m["settings.conversion.title"]()}
 		</h2>
 		<div class="flex flex-col gap-4">
 			<div class="flex flex-col gap-4">
 				<div class="flex flex-col gap-2">
-					<p class="text-base font-bold">
+					<label for={`${id}-filename`} class="text-base font-bold">
 						{m["settings.conversion.filename.format"]()}
-					</p>
-					<p class="text-sm font-normal text-muted">
-						{@html sanitize(
-							m["settings.conversion.filename.description"](),
-						)}
+					</label>
+					<p
+						id={`${id}-filename-description`}
+						class="text-sm text-muted"
+					>
+						{m["settings.conversion.filename.description"]()}
 					</p>
 				</div>
-				<FancyTextInput
-					placeholder="VERT_%name%"
+				<FancyInput
+					id={`${id}-filename`}
+					aria-describedby={`${id}-filename-description`}
+					placeholder={m[
+						"settings.conversion.filename.placeholder"
+					]()}
 					bind:value={settings.filenameFormat}
-					extension=".ext"
 					type="text"
 				/>
+				<dl
+					class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-x-3 gap-y-2 text-sm text-muted"
+				>
+					{#each filenameTokens as [token, label] (token)}
+						<div
+							class="grid grid-cols-[7rem_1fr] items-baseline gap-x-2 whitespace-nowrap"
+						>
+							<dt>
+								<code class="rounded bg-button px-1.5 py-0.5 text-accent"
+									>{token}</code
+								>
+							</dt>
+							<dd>{m[label]()}</dd>
+						</div>
+					{/each}
+				</dl>
 			</div>
+			<hr />
 			<div class="flex flex-col gap-4">
 				<div class="flex flex-col gap-2">
-					<p class="text-base font-bold">
-						{m["settings.conversion.file_type_detection.label"]()}
-					</p>
+					<h3 class="font-body text-base font-bold">
+						{m["settings.conversion.quality.label"]()}
+					</h3>
 					<p class="text-sm font-normal text-muted">
-						{m["settings.conversion.file_type_detection.description"]()}
+						{m["settings.conversion.quality.description"]()}
 					</p>
 				</div>
-				<div class="flex w-full gap-3">
-					<button
-						onclick={() => (settings.fileTypeDetection = true)}
-						class={clsx(
-							"btn flex flex-1 items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
-							!$effects && "!scale-100",
-							settings.fileTypeDetection && "selected",
-						)}
+				<div class="flex items-center justify-between gap-3">
+					<label
+						for={`${id}-image-quality`}
+						class="text-sm font-bold"
 					>
-						<PlayIcon size="24" class="mr-2 inline-block" />
-						{m["settings.conversion.file_type_detection.enable"]()}
-					</button>
-
-					<button
-						onclick={() => (settings.fileTypeDetection = false)}
-						class={clsx(
-							"btn flex flex-1 items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
-							!$effects && "!scale-100",
-							!settings.fileTypeDetection && "selected",
-						)}
-					>
-						<PauseIcon size="24" class="mr-2 inline-block" />
-						{m["settings.conversion.file_type_detection.disable"]()}
-					</button>
-				</div>
-			</div>
-			<div class="flex flex-col gap-4">
-				<button
-					onclick={() => (showAdvanced = !showAdvanced)}
-					class="flex w-full items-center justify-between rounded-lg bg-button p-4 text-black dynadark:text-white"
-				>
-					<span class="text-base font-bold"
-						>{m["settings.conversion.advanced_settings"]()}</span
-					>
-					<ChevronDownIcon
-						size="20"
-						class={clsx("transition-transform duration-300", {
-							"rotate-180": showAdvanced,
-						})}
+						{m["settings.conversion.quality.images"]()}
+					</label>
+					<FancyInput
+						id={`${id}-image-quality`}
+						class="w-32"
+						bind:value={settings.magickQuality}
+						type="number"
+						min={1}
+						max={100}
+						placeholder="100"
+						extension="%"
 					/>
-				</button>
-				<div
-					class={clsx(
-						"flex flex-col gap-8 transition-all duration-300 ease-in-out",
-						{
-							"max-h-[2000px] overflow-visible opacity-100":
-								showAdvanced,
-						},
-						{
-							"-mb-4 max-h-0 overflow-hidden opacity-0":
-								!showAdvanced,
-						},
-					)}
-				>
-					<div class="flex flex-col gap-8">
-						<div class="flex flex-col gap-4">
-							<div class="flex flex-col gap-2">
-								<p class="text-base font-bold">
-									{m[
-										"settings.conversion.default_format.label"
-									]()}
-								</p>
-								<p class="text-sm font-normal text-muted">
-									{m[
-										"settings.conversion.default_format.description"
-									]()}
-								</p>
-							</div>
-							<div class="flex w-full flex-col gap-3">
-								<div class="flex w-full gap-3">
-									<button
-										onclick={() =>
-											(settings.useDefaultFormat = true)}
-										class={clsx(
-											"btn flex flex-1 items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
-											!$effects && "!scale-100",
-											settings.useDefaultFormat &&
-												"selected",
-										)}
-									>
-										<PlayIcon
-											size="24"
-											class="mr-2 inline-block"
-										/>
-										{m[
-											"settings.conversion.default_format.enable"
-										]()}
-									</button>
-
-									<button
-										onclick={() =>
-											(settings.useDefaultFormat = false)}
-										class={clsx(
-											"btn flex flex-1 items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
-											!$effects && "!scale-100",
-											!settings.useDefaultFormat &&
-												"selected",
-										)}
-									>
-										<PauseIcon
-											size="24"
-											class="mr-2 inline-block"
-										/>
-										{m[
-											"settings.conversion.default_format.disable"
-										]()}
-									</button>
-								</div>
-							</div>
-							<div
-								class="grid grid-cols-2 gap-3 md:grid-cols-4"
-								class:opacity-50={!settings.useDefaultFormat}
-							>
-								<div class="flex flex-col gap-2">
-									<p class="text-sm font-bold">
-										{m[
-											"settings.conversion.default_format.image"
-										]()}
-									</p>
-									<FormatDropdown
-										categories={{ image: categories.image }}
-										from=".png"
-										bind:selected={
-											settings.defaultFormat.image
-										}
-										disabled={!settings.useDefaultFormat}
-										forceHideSettings
-									/>
-								</div>
-								<div class="flex flex-col gap-2">
-									<p class="text-sm font-bold">
-										{m[
-											"settings.conversion.default_format.audio"
-										]()}
-									</p>
-									<FormatDropdown
-										categories={{ audio: categories.audio }}
-										from=".mp3"
-										bind:selected={
-											settings.defaultFormat.audio
-										}
-										disabled={!settings.useDefaultFormat}
-										forceHideSettings
-									/>
-								</div>
-								<div class="flex flex-col gap-2">
-									<p class="text-sm font-bold">
-										{m[
-											"settings.conversion.default_format.video"
-										]()}
-									</p>
-									<FormatDropdown
-										categories={{ video: categories.video }}
-										from=".mp4"
-										bind:selected={
-											settings.defaultFormat.video
-										}
-										disabled={!settings.useDefaultFormat}
-										forceHideSettings
-									/>
-								</div>
-								<div class="flex flex-col gap-2">
-									<p class="text-sm font-bold">
-										{m[
-											"settings.conversion.default_format.document"
-										]()}
-									</p>
-									<FormatDropdown
-										categories={{ doc: categories.doc }}
-										from=".docx"
-										bind:selected={
-											settings.defaultFormat.document
-										}
-										disabled={!settings.useDefaultFormat}
-										forceHideSettings
-									/>
-								</div>
-							</div>
-						</div>
-						<div class="flex flex-col gap-4">
-							<div class="flex flex-col gap-2">
-								<p class="text-base font-bold">
-									{m["settings.conversion.metadata.label"]()}
-								</p>
-								<p class="text-sm font-normal text-muted">
-									{m[
-										"settings.conversion.metadata.description"
-									]()}
-								</p>
-							</div>
-							<div class="flex w-full flex-col gap-3">
-								<div class="flex w-full gap-3">
-									<button
-										onclick={() =>
-											(settings.metadata = true)}
-										class={clsx(
-											"btn flex flex-1 items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
-											!$effects && "!scale-100",
-											settings.metadata && "selected",
-										)}
-									>
-										<PlayIcon
-											size="24"
-											class="mr-2 inline-block"
-										/>
-										{m[
-											"settings.conversion.metadata.keep"
-										]()}
-									</button>
-
-									<button
-										onclick={() =>
-											(settings.metadata = false)}
-										class={clsx(
-											"btn flex flex-1 items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
-											!$effects && "!scale-100",
-											!settings.metadata && "selected",
-										)}
-									>
-										<PauseIcon
-											size="24"
-											class="mr-2 inline-block"
-										/>
-										{m[
-											"settings.conversion.metadata.remove"
-										]()}
-									</button>
-								</div>
-							</div>
-						</div>
-						<div class="flex flex-col gap-4">
-							<div class="flex flex-col gap-2">
-								<p class="text-base font-bold">
-									{m["settings.conversion.quality.label"]()}
-								</p>
-								<p class="text-sm font-normal text-muted">
-									{m[
-										"settings.conversion.quality.description"
-									]()}
-								</p>
-							</div>
-							<div class="grid grid-cols-2 gap-3">
-								<div class="flex flex-col gap-2">
-									<p class="text-sm font-bold">
-										{m[
-											"settings.conversion.quality.images"
-										]()}
-									</p>
-									<FancyInput
-										bind:value={
-											settings.magickQuality as unknown as string
-										}
-										type="number"
-										min={1}
-										max={100}
-										placeholder="100"
-										extension="%"
-									/>
-								</div>
-							</div>
-						</div>
-					</div>
 				</div>
 			</div>
 		</div>
-	</div></Panel
->
+	</div>
+</Panel>
+
+<style>
+	.conversion-settings :global(input) {
+		border-color: var(--border-accent-subtle);
+	}
+</style>

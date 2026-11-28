@@ -6,9 +6,16 @@
 		text: string;
 		className?: string;
 		position?: "top" | "bottom" | "left" | "right";
+		light?: boolean;
 	}
 
-	let { children, text, className, position = "top" }: Props = $props();
+	let {
+		children,
+		text,
+		className,
+		position = "top",
+		light = false,
+	}: Props = $props();
 	let showTooltip = $state(false);
 	let timeout: ReturnType<typeof setTimeout> | null = null;
 	let triggerElement: HTMLElement;
@@ -101,6 +108,7 @@
 	<span
 		bind:this={tooltipElement}
 		class="tooltip tooltip-{position}"
+		class:tooltip-light={light}
 		style="left: {tooltipPosition.x}px; top: {tooltipPosition.y}px;"
 		transition:fade={{
 			duration: 100,
@@ -113,8 +121,15 @@
 <style lang="postcss">
 	.tooltip {
 		--border-size: 1px;
-		@apply pointer-events-none fixed z-[999] max-w-[200px] whitespace-normal break-words border border-stone-400 bg-panel-alt text-xs text-foreground drop-shadow-lg dynadark:border-white;
+		--tooltip-bg: var(--bg-button);
+		background-color: var(--tooltip-bg);
+		@apply pointer-events-none fixed z-[999] max-w-[200px] whitespace-normal break-words border border-stone-400 text-xs text-foreground drop-shadow-lg dynadark:border-white;
 		@apply rounded-xl px-3.5 py-2;
+	}
+
+	.tooltip-light {
+		--tooltip-bg: white;
+		@apply border-stone-300 text-stone-900;
 	}
 
 	.tooltip-top {
@@ -122,7 +137,8 @@
 	}
 
 	.tooltip-top::after {
-		@apply absolute left-1/2 top-full -translate-x-1/2 border-8 border-x-transparent border-b-transparent content-[""];
+		border-top-color: var(--tooltip-bg);
+		@apply absolute left-1/2 top-full z-[1] -translate-x-1/2 border-8 border-x-transparent border-b-transparent content-[""];
 	}
 
 	.tooltip-top::before {
@@ -136,7 +152,8 @@
 	}
 
 	.tooltip-bottom::after {
-		@apply absolute bottom-full left-1/2 -ml-2 border-8 border-x-transparent border-t-transparent content-[""];
+		border-bottom-color: var(--tooltip-bg);
+		@apply absolute bottom-full left-1/2 z-[1] -ml-2 border-8 border-x-transparent border-t-transparent content-[""];
 	}
 
 	.tooltip-bottom::before {
@@ -150,7 +167,14 @@
 	}
 
 	.tooltip-left::after {
-		@apply absolute left-full top-1/2 -mt-2 border-8 border-y-transparent border-l-inherit border-r-transparent content-[""];
+		border-left-color: var(--tooltip-bg);
+		@apply absolute left-full top-1/2 z-[1] -mt-2 border-8 border-y-transparent border-r-transparent content-[""];
+	}
+
+	.tooltip-left::before {
+		border-width: calc(var(--border-size) + 8px);
+		margin-top: calc(-1 * (var(--border-size) + 8px));
+		@apply absolute left-full top-1/2 border-y-transparent border-l-inherit border-r-transparent content-[""];
 	}
 
 	.tooltip-right {
@@ -159,7 +183,8 @@
 
 	.tooltip-right::after {
 		margin-right: -2px;
-		@apply absolute right-full top-1/2 -mt-2 border-8 border-y-transparent border-l-transparent content-[""];
+		border-right-color: var(--tooltip-bg);
+		@apply absolute right-full top-1/2 z-[1] -mt-2 border-8 border-y-transparent border-l-transparent content-[""];
 	}
 
 	.tooltip-right::before {

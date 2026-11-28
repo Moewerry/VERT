@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { m } from "#lib/paraglide/messages";
 	import { link, sanitize } from "#lib/store/index.svelte";
+	import { CONTACT_EMAIL } from "#lib/util/consts";
 	import { ShieldCheckIcon } from "@lucide/svelte";
 </script>
 
@@ -31,36 +32,6 @@
 				{@html sanitize(m["privacy.conversions.description"]())}
 			</p>
 
-			<h2 class="mb-3 text-2xl">{m["privacy.donations.title"]()}</h2>
-			<p class="mb-4">
-				{@html sanitize(
-					link(
-						["about_link", "stripe_link"],
-						m["privacy.donations.description"](),
-						[
-							"/about",
-							"https://stripe.com/docs/disputes/prevention/advanced-fraud-detection",
-						],
-						[false, true],
-					),
-				)}
-			</p>
-
-			<h2 class="mb-3 text-2xl">
-				{m["privacy.conversion_errors.title"]()}
-			</h2>
-			<div class="mb-4">
-				{m["privacy.conversion_errors.description"]()}
-				<ul class="mb-2 mt-2 list-inside list-disc">
-					<li>{m["privacy.conversion_errors.list_job_id"]()}</li>
-					<li>{m["privacy.conversion_errors.list_format_from"]()}</li>
-					<li>{m["privacy.conversion_errors.list_format_to"]()}</li>
-					<li>{m["privacy.conversion_errors.list_stderr"]()}</li>
-					<li>{m["privacy.conversion_errors.list_video"]()}</li>
-				</ul>
-				{m["privacy.conversion_errors.footer"]()}
-			</div>
-
 			<h2 class="mb-2 mt-4 text-2xl">{m["privacy.analytics.title"]()}</h2>
 			<p class="mb-4">
 				{@html sanitize(
@@ -73,16 +44,6 @@
 						],
 						[false, true],
 					),
-				)}
-			</p>
-
-			<h2 class="mb-2 mt-4 text-2xl">{m["privacy.debugging.title"]()}</h2>
-			<p class="mb-4">
-				{@html link(
-					["settings_link"],
-					m["privacy.debugging.description"](),
-					["/settings"],
-					[false],
 				)}
 			</p>
 
@@ -106,7 +67,7 @@
 					link(
 						["email_link"],
 						m["privacy.contact.description"](),
-						["mailto:hello@vert.sh"],
+						[`mailto:${CONTACT_EMAIL}`],
 						[false],
 					),
 				)}

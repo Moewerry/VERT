@@ -16,10 +16,7 @@ import { Converter, FormatInfo, formatDuration } from "../converter.svelte";
 import { EngineVariants, type MagickVariant } from "../engine-variants.svelte";
 import { applyPriorities } from "../priority";
 import { imageFormats } from "./magick-automated";
-import {
-	formatsWithoutMetadataRemoval,
-	formatsWithoutTransparency,
-} from "./magick-settings";
+import { formatsWithoutTransparency } from "./magick-settings";
 
 export class MagickConverter extends Converter {
 	public name = "imagemagick";
@@ -203,12 +200,9 @@ export class MagickConverter extends Converter {
 		input: VertFile,
 	): Promise<SettingCategories> {
 		// images - quality/compression/quantize/interlace/depth-DPI, resize, crop, rotate, flip/flop, autoOrient?, color space/bit depth, transparency settings
-		const global = Settings.instance.settings;
 		const settings: SettingDefinition[] = [];
 
 		const outputFormat = input.to.replace(/^\./, "").toLowerCase();
-		const supportsMetadata =
-			!formatsWithoutMetadataRemoval.has(outputFormat);
 		const supportsTransparency =
 			!formatsWithoutTransparency.has(outputFormat);
 
@@ -220,6 +214,7 @@ export class MagickConverter extends Converter {
 			type: "number",
 			min: 0,
 			max: 100,
+			default: Settings.instance.settings.magickQuality,
 			placeholder: m["convert.settings.image.quality.placeholder"](),
 		};
 		settings.push(quality);
@@ -291,7 +286,7 @@ export class MagickConverter extends Converter {
 			default: "auto",
 			options: [
 				// what are these even lmao
-				{ value: "auto", label: "Auto" },
+				{ value: "auto", label: m["convert.settings.common.auto"]() },
 				{ value: "srgb", label: "sRGB" },
 				{ value: "cmyk", label: "CMYK" },
 				{ value: "adobe98", label: "Adobe RGB" },
@@ -299,7 +294,10 @@ export class MagickConverter extends Converter {
 				{ value: "displayp3", label: "Display P3" },
 				{ value: "xyz", label: "CIEXYZ" },
 				{ value: "lab", label: "CIELAB" },
-				{ value: "gray", label: "Grayscale" },
+				{
+					value: "gray",
+					label: m["convert.settings.image.color_space_grayscale"](),
+				},
 			],
 		};
 		settings.push(colorSpace);
@@ -312,26 +310,14 @@ export class MagickConverter extends Converter {
 		};
 		if (supportsTransparency) settings.push(transparency);
 
-		const metadata: SettingDefinition = {
-			key: "metadata",
-			label: m["convert.settings.common.metadata"](),
-			type: "boolean",
-			default: global.metadata ?? true,
-		};
-		if (supportsMetadata) settings.push(metadata);
-
 		// resize, crop, rotate - prob want a ui
 
 		return {
 			// put all boolean types (checkboxes) at end
-			Image: settings
-				.filter((setting) => setting.key !== "metadata")
-				.sort(
-					(a, b) =>
-						Number(a.type === "boolean") -
-						Number(b.type === "boolean"),
-				),
-			General: supportsMetadata ? [metadata] : [],
+			Image: settings.sort(
+				(a, b) =>
+					Number(a.type === "boolean") - Number(b.type === "boolean"),
+			),
 		};
 	}
 

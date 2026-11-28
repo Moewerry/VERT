@@ -154,7 +154,9 @@ const handleSpecialInput = async (
 			const { renderDicomToPng } = await loadDicomHelpers();
 			return await renderDicomToPng(new Uint8Array(buffer));
 		} catch (error) {
-			throw new Error(`Failed to parse DICOM: ${formatError(error)}`);
+			throw new Error(`Failed to parse DICOM: ${formatError(error)}`, {
+				cause: error,
+			});
 		}
 	}
 
@@ -414,17 +416,15 @@ const magickConvert = async (
 
 	const result = await new Promise<Uint8Array>((resolve, reject) => {
 		try {
-			// quality, depth, colorSpace, transparency, metadata
+			// quality, depth, colorSpace, transparency
 			const quality = conversionSettings.quality as number;
 			const bitDepth = conversionSettings.depth;
 			const colorSpace = conversionSettings.colorSpace as string;
 			const transparency = conversionSettings.transparency as boolean;
-			const metadata = conversionSettings.metadata as boolean;
 
 			// magick-wasm automatically clamps (https://github.com/dlemstra/magick-wasm/blob/76fc6f2b0c0497d2ddc251bbf6174b4dc92ac3ea/src/magick-image.ts#L2480)
 			if (quality) img.quality = quality;
 			if (bitDepth && bitDepth !== "auto") img.depth = bitDepth;
-			if (metadata === false) img.strip();
 			if (colorSpace) {
 				switch (colorSpace) {
 					case "srgb":

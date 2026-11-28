@@ -12,6 +12,7 @@
 	import ProgressBar from "../visual/ProgressBar.svelte";
 	import FormatDropdown from "./FormatDropdown.svelte";
 	import { categories } from "#lib/converters";
+	import type { Categories } from "#lib/types";
 	import { m } from "#lib/paraglide/messages";
 	import { clsx } from "clsx";
 	import { error } from "#lib/util/logger.svelte";
@@ -29,24 +30,29 @@
 	const progress = $derived(files.files.filter((f) => f.result).length);
 	const manyFiles = $derived(files.files.length > 50);
 	const compactActions = $derived(manyFiles && !$isMobile);
-	const canSetAll = $derived.by(() => {
-		const [firstFile, ...otherFiles] = files.files;
-		if (!firstFile?.converters.length) return false;
+	const batchCategories = $derived.by(() => {
+		const shared: Categories = {};
+		const inputs = files.files;
+		if (inputs.length === 0 || inputs.some((file) => file.isLarge()))
+			return shared;
 
-		const converterNames = new Set(
-			firstFile.converters.map((converter) => converter.name),
-		);
-		if (otherFiles.some((file) => !file.converters.length)) return false;
+		for (const [category, { formats }] of Object.entries(categories)) {
+			const compatible = formats.filter((format) =>
+				inputs.every((file) => file.canConvertTo(format)),
+			);
+			if (compatible.length > 0) shared[category] = { formats: compatible };
+		}
+		return shared;
+	});
+	const batchFormat = $derived.by(() => {
+		const target = files.files[0]?.to;
+		if (!target || files.files.some((file) => file.to !== target)) return "";
 
-		return otherFiles.every((file) => {
-			const names = new Set(
-				file.converters.map((converter) => converter.name),
-			);
-			return (
-				names.size === converterNames.size &&
-				[...converterNames].every((name) => names.has(name))
-			);
-		});
+		return Object.values(batchCategories).some(({ formats }) =>
+			formats.includes(target),
+		)
+			? target
+			: "";
 	});
 
 	async function clearFiles(status: "completed" | "failed" | "all") {
@@ -57,7 +63,10 @@
 				["files"],
 				`error clearing ${status} files: ${formatError(err)}`,
 			);
-			ToastManager.add({ type: "error", message: formatError(err) });
+			ToastManager.add({
+				type: "error",
+				message: m["convert.panel.clear.error"](),
+			});
 		}
 	}
 
@@ -79,12 +88,12 @@
 	]);
 </script>
 
-<Panel class="flex flex-col gap-4">
+<Panel class="inset-frame flex flex-col gap-4">
 	<div
 		class="flex h-auto w-full flex-col items-center justify-between gap-4 md:flex-row"
 	>
 		<div
-			class="flex flex-col items-center gap-2.5 max-md:w-full md:flex-row"
+			class="grid w-full grid-cols-2 items-center gap-2 md:flex md:w-auto md:gap-2.5"
 		>
 			<button
 				onclick={() =>
@@ -96,16 +105,20 @@
 					? m["convert.panel.stop"]()
 					: m["convert.panel.convert_all"]()}
 				class={clsx(
-					"btn highlight flex gap-3 max-md:w-full",
+					"btn highlight col-span-2 gap-2 text-sm md:gap-3 md:text-base",
 					!$effects && "!scale-100",
 					compactActions ? "p-4" : "md:max-w-[15.5rem]",
 				)}
 				disabled={files.stopping || (!converting && !files.allReady)}
 			>
 				{#if converting}
-					<SquareIcon size="24" />
+					<SquareIcon
+						class="h-[18px] w-[18px] shrink-0 md:h-6 md:w-6"
+					/>
 				{:else}
-					<RefreshCwIcon size="24" />
+					<RefreshCwIcon
+						class="h-[18px] w-[18px] shrink-0 md:h-6 md:w-6"
+					/>
 				{/if}
 				{#if !compactActions}
 					<p>
@@ -119,7 +132,7 @@
 			</button>
 			<button
 				class={clsx(
-					"btn flex gap-3 max-md:w-full",
+					"btn gap-1.5 text-sm max-md:px-2 md:gap-3 md:text-base",
 					!$effects && "!scale-100",
 					compactActions ? "p-4" : "md:max-w-[15.5rem]",
 				)}
@@ -128,7 +141,9 @@
 				title={m["convert.panel.download_all"]()}
 				onclick={() => files.downloadAll()}
 			>
-				<FolderArchiveIcon size="24" />
+				<FolderArchiveIcon
+					class="h-[18px] w-[18px] shrink-0 md:h-6 md:w-6"
+				/>
 				{#if !compactActions}
 					<p>{m["convert.panel.download_all"]()}</p>
 				{/if}
@@ -138,14 +153,18 @@
 				ariaLabel={m["convert.panel.clear.files"]()}
 				disabled={files.files.length === 0}
 				buttonClass={clsx(
-					"btn flex gap-3 p-4 text-base max-md:w-full",
+					"btn gap-1.5 px-2 text-sm md:gap-3 md:p-4 md:text-base",
 					!$effects && "!scale-100",
 				)}
 			>
 				{#snippet trigger()}
-					<TrashIcon size="24" />
+					<TrashIcon
+						class="h-[18px] w-[18px] shrink-0 md:h-6 md:w-6"
+					/>
 					<p>{m["convert.panel.clear.text"]()}</p>
-					<ChevronDownIcon size="16" />
+					<ChevronDownIcon
+						class="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4"
+					/>
 				{/snippet}
 			</Dropdown>
 		</div>
@@ -165,21 +184,23 @@
 		{/if}
 		<div class="flex w-fit items-center gap-2">
 			<p
-				class="w-fit whitespace-normal px-2 text-center text-xl md:px-0 md:text-right"
+				class="w-fit whitespace-normal px-2 text-center text-base md:px-0 md:text-right md:text-xl"
 			>
 				{m["convert.panel.set_all_to"]()}
 			</p>
 			<div class="w-[122px]">
-				{#if canSetAll}
+				{#if Object.keys(batchCategories).length > 0}
 					<FormatDropdown
 						allowEmpty
+						closeOnMobileSelect
+						selected={batchFormat}
 						onselect={(r) =>
 							files.files.forEach((f) => {
 								f.to = r;
 								f.result = null;
 								files.preloadConverters(f);
 							})}
-						{categories}
+						categories={batchCategories}
 						dropdownSize="large"
 					/>
 				{:else}

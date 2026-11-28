@@ -78,8 +78,8 @@
 				class={clsx(
 					"flex w-full items-center justify-center gap-2 rounded-md p-2 px-6 duration-200 hover:scale-105 active:scale-100",
 					i === 1
-						? `bg-accent-${color} text-black`
-						: "bg-button text-black dynadark:text-white",
+						? `bg-accent-${color} text-on-accent`
+						: "bg-button text-accent",
 				)}
 				onclick={() => {
 					action();

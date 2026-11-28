@@ -3,65 +3,22 @@
 	import { browser } from "$app/env";
 	import { page } from "$app/state";
 	import { duration, fade } from "#lib/util/animation";
-	import {
-		effects,
-		files,
-		goingLeft,
-		setTheme,
-	} from "#lib/store/index.svelte";
+	import { effects, files, goingLeft } from "#lib/store/index.svelte";
 	import clsx from "clsx";
-	import {
-		InfoIcon,
-		MoonIcon,
-		RefreshCwIcon,
-		SettingsIcon,
-		SunIcon,
-		UploadIcon,
-	} from "@lucide/svelte";
 	import { quintOut } from "svelte/easing";
 	import Panel from "../../visual/Panel.svelte";
 	import Logo from "../../visual/svg/Logo.svelte";
 	import { beforeNavigate } from "$app/navigation";
 	import { resolve } from "$app/paths";
-	import Tooltip from "#lib/components/visual/Tooltip.svelte";
-	import { m } from "#lib/paraglide/messages";
+	import { navigationItems } from "./items";
 
-	const items = $derived<
-		{
-			name: string;
-			url: string;
-			activeMatch: (pathname: string) => boolean;
-			icon: typeof UploadIcon;
-			badge?: number;
-		}[]
-	>([
-		{
-			name: m["navbar.upload"](),
-			url: "/",
-			activeMatch: (pathname) => pathname === "/",
-			icon: UploadIcon,
-		},
-		{
-			name: m["navbar.convert"](),
-			url: "/convert",
-			activeMatch: (pathname) =>
-				pathname === "/convert/" || pathname === "/convert",
-			icon: RefreshCwIcon,
-			badge: files.files.length,
-		},
-		{
-			name: m["navbar.settings"](),
-			url: "/settings",
-			activeMatch: (pathname) => pathname.startsWith("/settings"),
-			icon: SettingsIcon,
-		},
-		{
-			name: m["navbar.about"](),
-			url: "/about",
-			activeMatch: (pathname) => pathname.startsWith("/about"),
-			icon: InfoIcon,
-		},
-	]);
+	const items = $derived(
+		navigationItems.map((item) => ({
+			...item,
+			name: item.name(),
+			badge: item.url === "/convert" ? files.files.length : 0,
+		})),
+	);
 
 	let links = $state<HTMLAnchorElement[]>([]);
 	let container = $state<HTMLDivElement>();
@@ -107,9 +64,11 @@
 		bind:this={links[index]}
 		href={item.url}
 		aria-label={item.name}
+		aria-current={item.activeMatch(page.url.pathname) ? "page" : undefined}
 		class={clsx(
 			"relative z-10 flex h-full min-w-16 flex-1 items-center justify-center gap-3 overflow-hidden rounded-xl md:min-w-32",
 			{
+				"text-accent": item.activeMatch(page.url.pathname),
 				"bg-panel-highlight":
 					item.activeMatch(page.url.pathname) && !browser,
 			},
@@ -170,7 +129,9 @@
 {/snippet}
 
 <div bind:this={container}>
-	<Panel class="relative flex h-20 w-screen max-w-[778px] items-center gap-3">
+	<Panel
+		class="inset-frame flex h-20 w-screen max-w-[778px] items-center gap-3"
+	>
 		{@const linkRect = linkRects.at(selectedIndex) || linkRects[0]}
 		{#if linkRect && isInitialized}
 			<div
@@ -186,7 +147,7 @@
 			></div>
 		{/if}
 		<a
-			class="hidden h-full w-28 items-center justify-center rounded-xl bg-accent md:flex"
+			class="hidden h-full w-28 items-center justify-center rounded-xl bg-accent text-on-accent md:flex"
 			href={resolve("/")}
 		>
 			<div class="h-5 w-full">
@@ -196,19 +157,5 @@
 		{#each items as item, i (item.url)}
 			{@render link(item, i)}
 		{/each}
-		<div class="hidden h-full w-0.5 bg-separator md:flex"></div>
-		<Tooltip text={m["navbar.toggle_theme"]()} position="right">
-			<button
-				onclick={() => {
-					const isDark =
-						document.documentElement.classList.contains("dark");
-					setTheme(isDark ? "light" : "dark");
-				}}
-				class="hidden h-full w-14 items-center justify-center md:flex"
-			>
-				<SunIcon class="block dynadark:hidden" />
-				<MoonIcon class="hidden dynadark:block" />
-			</button>
-		</Tooltip>
 	</Panel>
 </div>

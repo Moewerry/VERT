@@ -20,6 +20,7 @@ export default {
 			textColor: {
 				foreground: "var(--fg)",
 				muted: "var(--fg-muted)",
+				disabled: "var(--fg-disabled)",
 				accent: "var(--fg-accent)",
 				failure: "var(--fg-failure)",
 				"on-accent": "var(--fg-on-accent)",

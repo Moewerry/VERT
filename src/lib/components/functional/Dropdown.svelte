@@ -170,11 +170,12 @@
 	<button
 		bind:this={button}
 		class={buttonClass ?? clsx(
-			"relative flex w-full overflow-hidden font-display focus:!outline-none",
-			style !== "inline" && "bg-button px-3 py-3.5",
+			"relative flex w-full overflow-hidden font-display disabled:text-disabled",
+			style !== "inline" && "bg-button px-3 py-3.5 text-accent enabled:hover:bg-panel-highlight aria-expanded:bg-panel-highlight",
 			style === "inline" && "justify-start",
 			style === "settings" && "justify-between rounded-xl px-4",
-			style === "default" && "justify-center rounded-full",
+			style === "default" &&
+				"justify-center rounded-full max-md:min-h-11 max-md:items-center max-md:py-2 max-md:text-base",
 			disabled ? "cursor-auto opacity-50" : "cursor-pointer",
 		)}
 		onclick={toggle}
@@ -244,7 +245,7 @@
 			duration,
 			easing: quintOut,
 		}}
-		class="bg-background z-[9999] flex max-h-[23.5vh] w-max flex-col items-stretch overflow-hidden overflow-y-auto rounded-xl bg-panel-alt shadow-xl shadow-black/25"
+		class="z-[9999] flex max-h-[23.5vh] w-max flex-col items-stretch overflow-hidden overflow-y-auto rounded-xl border border-[--border-accent-subtle] bg-panel"
 		style="max-width: calc(100vw - 1.5rem);"
 	>
 		<!-- menu options (trigger) -->
@@ -253,8 +254,10 @@
 				<button
 					disabled={item.disabled}
 					class={clsx(
-						"p-2 px-4 text-left text-sm font-normal text-muted hover:bg-panel",
-						item.disabled && "cursor-not-allowed opacity-50",
+						"px-4 py-2 text-left text-sm font-normal enabled:hover:bg-button",
+						item.disabled
+						? "cursor-not-allowed text-disabled opacity-50"
+							: "text-foreground",
 					)}
 					onclick={() => selectMenuItem(item)}
 				>
@@ -268,9 +271,11 @@
 					data-selected={getValue(option) === selected}
 					disabled={isDisabled(option)}
 					class={clsx(
-						"p-2 px-4 text-left text-sm font-normal text-muted hover:bg-panel",
-						getValue(option) === selected && "bg-separator",
-						isDisabled(option) && "cursor-not-allowed opacity-50",
+						"px-4 py-2 text-left text-sm",
+						getValue(option) === selected
+							? "bg-panel-highlight font-medium text-accent"
+							: "font-normal text-foreground enabled:hover:bg-button",
+						isDisabled(option) && "cursor-not-allowed disabled:text-disabled opacity-50",
 					)}
 					onclick={() => select(option)}
 				>

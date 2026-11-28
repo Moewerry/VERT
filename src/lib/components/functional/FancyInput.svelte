@@ -76,7 +76,7 @@
 					: thin
 						? "pr-2.5"
 						: "pr-3",
-				disabled && "cursor-not-allowed opacity-50",
+				disabled && "cursor-not-allowed text-disabled opacity-50",
 				inputClass,
 			)}></textarea>
 	{:else}
@@ -96,7 +96,7 @@
 					: thin
 						? "pr-2.5"
 						: "pr-3",
-				disabled && "cursor-not-allowed opacity-50",
+				disabled && "cursor-not-allowed text-disabled opacity-50",
 				inputClass,
 			)}
 		/>
@@ -104,7 +104,10 @@
 
 	{#if prefix}
 		<div class="absolute bottom-0 left-0 top-0 flex items-center px-2">
-			<span class="rounded px-2 py-1 text-sm text-gray-400">{prefix}</span
+			<span
+				class="rounded px-2 py-1 text-sm {disabled
+					? 'text-disabled'
+					: 'text-muted'}">{prefix}</span
 			>
 		</div>
 	{/if}
@@ -117,7 +120,8 @@
 		>
 			<span
 				class={clsx(
-					"rounded bg-button text-black dynadark:text-white",
+					"rounded bg-button",
+					disabled ? "text-disabled" : "text-accent",
 					thin ? "px-2 py-0.5 text-xs" : "px-2 py-1 text-sm",
 				)}>{extension}</span
 			>

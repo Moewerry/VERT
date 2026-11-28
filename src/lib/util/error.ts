@@ -22,7 +22,7 @@ export const wasmExceptionMessage = (err: unknown): string | null => {
 };
 
 // serialize any thrown value into a readable message
-// handles Error instances, strings, WASM exceptions (wasm-vips), ToastMsg-like objects (e.g. vertd errors carrying `additional.errorMessage`), and falling back to JSON for other objects
+// handles Error instances, strings, WASM exceptions (wasm-vips), ToastMsg-like objects carrying `additional.errorMessage`, and falling back to JSON for other objects
 export const formatError = (
 	err: unknown,
 	fallback = "Unknown error",

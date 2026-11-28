@@ -1,4 +1,5 @@
 import { m } from "#lib/paraglide/messages";
+import { Settings } from "#lib/sections/settings/index.svelte";
 import { VertFile, type WorkerMessage } from "#lib/types";
 import type {
 	ConversionSettings,
@@ -86,6 +87,7 @@ export class VipsConverter extends Converter {
 				type: "number",
 				min: 0,
 				max: 100,
+				default: Settings.instance.settings.magickQuality,
 				placeholder: m["convert.settings.image.quality.placeholder"](),
 			});
 		}
@@ -147,13 +149,16 @@ export class VipsConverter extends Converter {
 			type: "select",
 			default: "auto",
 			options: [
-				{ value: "auto", label: "Auto" },
+				{ value: "auto", label: m["convert.settings.common.auto"]() },
 				{ value: "srgb", label: "sRGB" },
 				{ value: "rgb", label: "RGB" },
 				{ value: "cmyk", label: "CMYK" },
 				{ value: "lab", label: "CIELAB" },
 				{ value: "xyz", label: "CIEXYZ" },
-				{ value: "gray", label: "Grayscale" },
+				{
+					value: "gray",
+					label: m["convert.settings.image.color_space_grayscale"](),
+				},
 			],
 		});
 
@@ -166,16 +171,8 @@ export class VipsConverter extends Converter {
 			});
 		}
 
-		const metadata: SettingDefinition = {
-			key: "metadata",
-			label: m["convert.settings.common.metadata"](),
-			type: "boolean",
-			default: true,
-		};
-
 		return {
 			Image: settings,
-			General: [metadata],
 		};
 	}
 

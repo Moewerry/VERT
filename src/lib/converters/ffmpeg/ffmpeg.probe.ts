@@ -1,17 +1,4 @@
-// ffprobe helpers, ported from `converter/job.rs
-
 import type { FFmpeg } from "@ffmpeg/ffmpeg";
-
-export interface VideoStreamProbe {
-	index: number;
-	codec_name: string;
-	width: number;
-	height: number;
-	pix_fmt: string;
-	r_frame_rate: string;
-	bit_rate?: string;
-	disposition?: { attached_pic?: number };
-}
 
 export interface AudioStreamProbe {
 	index: number;
@@ -21,19 +8,9 @@ export interface AudioStreamProbe {
 	codec_tag_string?: string;
 }
 
-export interface VideoMetadata {
-	streams: VideoStreamProbe[];
-	durationSecs: number | null;
-}
-
 interface StreamsResponse<T> {
 	streams?: T[];
-	format?: { duration?: string };
 }
-
-// `-show_entries` list used by `Job::video_metadata` in converter/job.rs
-const VIDEO_ENTRIES =
-	"stream=index,codec_name,width,height,pix_fmt,r_frame_rate,bit_rate:stream_disposition=attached_pic:format=duration";
 
 // converter/job.rs `parse_fps`
 // parse fps which could be "30", "29.97" or "30000/1001"
@@ -90,30 +67,17 @@ const readJson = async <T>(
 	}
 };
 
-// converter/job.rs `Job::video_metadata`
-export const probeVideo = async (
-	ffmpeg: FFmpeg,
-	path: string,
-	inputArgs: string[] = [],
-): Promise<VideoMetadata> => {
-	const probe = await readJson<VideoStreamProbe>(
+export async function probeImageStream(ffmpeg: FFmpeg, path: string) {
+	const probe = await readJson<{ r_frame_rate?: string }>(
 		ffmpeg,
-		inputArgs,
-		VIDEO_ENTRIES,
+		[],
+		"stream=r_frame_rate",
 		"v",
 		path,
-		"probe-v.json",
+		"probe-image.json",
 	);
-
-	const durationSecs = probe?.format?.duration
-		? (() => {
-				const parsed = Number(probe.format?.duration);
-				return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-			})()
-		: null;
-
-	return { streams: probe?.streams ?? [], durationSecs };
-};
+	return probe?.streams?.[0];
+}
 
 // converter/job.rs `Job::audio_streams_probe`
 export const probeAudioStreams = async (
@@ -130,25 +94,4 @@ export const probeAudioStreams = async (
 		"probe-a.json",
 	);
 	return probe?.streams ?? [];
-};
-
-// converter/job.rs `VideoProbe::is_attached_picture`
-export const isAttachedPicture = (stream: VideoStreamProbe): boolean =>
-	(stream.disposition?.attached_pic ?? 0) !== 0;
-
-// converter/job.rs `primary_video_stream`
-// first non-attached-picture video stream, falling back to the first stream
-export const primaryVideoStream = (
-	streams: VideoStreamProbe[],
-): VideoStreamProbe | null =>
-	streams.find((stream) => !isAttachedPicture(stream)) ?? streams[0] ?? null;
-
-// converter/job.rs `video_stream_indices`
-// all mapped video streams except attached pictures, falling back to the first
-export const videoStreamIndices = (streams: VideoStreamProbe[]): number[] => {
-	const indices = streams
-		.filter((stream) => !isAttachedPicture(stream))
-		.map((stream) => stream.index);
-	if (indices.length) return indices;
-	return [streams[0]?.index ?? 0];
 };

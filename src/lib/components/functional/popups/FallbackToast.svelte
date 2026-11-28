@@ -14,7 +14,7 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<p class="text-black">
+	<p class="text-on-accent">
 		{m["convert.errors.converter_fallback.body"]({
 			filename: additional.filename,
 			converter: additional.nextConverter,
@@ -28,7 +28,7 @@
 			{m["convert.errors.converter_fallback.no"]()}
 		</button>
 		<button
-			class="btn h-fit w-full rounded-lg bg-accent-blue py-2 text-black"
+			class="btn h-fit w-full rounded-lg bg-accent-blue py-2 text-on-accent"
 			onclick={() => additional.onNext()}
 		>
 			{m["convert.errors.converter_fallback.yes"]()}

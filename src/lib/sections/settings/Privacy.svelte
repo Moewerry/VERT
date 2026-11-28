@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Panel from "#lib/components/visual/Panel.svelte";
 	import {
-		BugIcon,
 		ChartColumnIcon,
 		PauseIcon,
 		PlayIcon,
@@ -19,7 +18,6 @@
 	import { DISABLE_ALL_EXTERNAL_REQUESTS } from "#lib/util/consts";
 	import { addDialog } from "#lib/store/DialogProvider";
 	import { PUB_PLAUSIBLE_URL } from "$app/env/public";
-	import { resolve } from "$app/paths";
 	import clsx from "clsx";
 
 	const { settings = $bindable() }: { settings: ISettings } = $props();
@@ -187,19 +185,18 @@
 	});
 </script>
 
-<Panel class="flex flex-col gap-8 p-6">
+<Panel class="flex flex-col gap-8 border border-[--border-accent-subtle] p-6">
 	<div class="flex flex-col gap-4">
 		<h2 class="text-2xl font-bold">
 			<ChartColumnIcon
 				size="40"
-				class="-mt-1 mr-2 inline-block rounded-full bg-accent-blue p-2"
-				color="black"
+				class="-mt-1 mr-2 inline-block rounded-full bg-blue-200 p-2 text-on-accent"
 			/>
 			{m["settings.privacy.title"]()}
 		</h2>
-		<div class="flex flex-col gap-8">
+		<div class="flex flex-col gap-4">
 			{#if !DISABLE_ALL_EXTERNAL_REQUESTS && PUB_PLAUSIBLE_URL}
-				<div class="flex flex-col gap-4">
+				<div class="mb-4 flex flex-col gap-4">
 					<div class="flex flex-col gap-2">
 						<p class="text-base font-bold">
 							{m["settings.privacy.plausible.title"]()}
@@ -223,27 +220,28 @@
 						<div class="flex w-full gap-3">
 							<button
 								onclick={() => (settings.plausible = true)}
+								aria-pressed={settings.plausible}
 								class={clsx(
-									"btn flex flex-1 items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
+									"btn flex flex-1 items-center justify-center rounded-lg border border-[--border-accent-subtle] px-2 py-2 aria-pressed:bg-amber-100 aria-pressed:text-on-accent max-md:text-sm md:p-4",
 									!$effects && "!scale-100",
-									settings.plausible && "selected",
 								)}
 							>
-								<PlayIcon size="24" class="mr-2 inline-block" />
+								<PlayIcon
+									class="mr-1.5 h-4 w-4 shrink-0 md:mr-2 md:h-6 md:w-6"
+								/>
 								{m["settings.privacy.plausible.opt_in"]()}
 							</button>
 
 							<button
 								onclick={() => (settings.plausible = false)}
+								aria-pressed={!settings.plausible}
 								class={clsx(
-									"btn flex flex-1 items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
+									"btn flex flex-1 items-center justify-center rounded-lg border border-[--border-accent-subtle] px-2 py-2 aria-pressed:bg-amber-100 aria-pressed:text-on-accent max-md:text-sm md:p-4",
 									!$effects && "!scale-100",
-									!settings.plausible && "selected",
 								)}
 							>
 								<PauseIcon
-									size="24"
-									class="mr-2 inline-block"
+									class="mr-1.5 h-4 w-4 shrink-0 md:mr-2 md:h-6 md:w-6"
 								/>
 								{m["settings.privacy.plausible.opt_out"]()}
 							</button>
@@ -262,7 +260,7 @@
 				</div>
 
 				<div class="grid grid-cols-2 gap-4">
-					<div class="rounded-lg bg-button p-4">
+					<div class="rounded-lg border border-[--border-accent-subtle] bg-button p-4">
 						<div class="text-sm text-muted">
 							{m["settings.privacy.cache.total_size"]()}
 						</div>
@@ -271,13 +269,15 @@
 								<RefreshCwIcon size="16" class="animate-spin" />
 								{m["settings.privacy.cache.loading_cache"]()}
 							{:else}
-								{cacheInfo
-									? swManager.formatSize(cacheInfo.totalSize)
-									: "0 B"}
+								<span class="text-accent">
+									{cacheInfo
+										? swManager.formatSize(cacheInfo.totalSize)
+										: "0 B"}
+								</span>
 							{/if}
 						</div>
 					</div>
-					<div class="rounded-lg bg-button p-4">
+					<div class="rounded-lg border border-[--border-accent-subtle] bg-button p-4">
 						<div class="text-sm text-muted">
 							{m["settings.privacy.cache.files_cached_label"]()}
 						</div>
@@ -296,28 +296,33 @@
 					<button
 						onclick={loadCacheInfo}
 						class={clsx(
-							"btn flex flex-1 items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
+							"btn flex flex-1 items-center justify-center rounded-lg border border-[--border-accent-subtle] px-2 py-2 max-md:text-sm md:p-4",
 							!$effects && "!scale-100",
 						)}
 						disabled={isLoadingCache || isClearingData}
 					>
-						<RefreshCwIcon size="24" class="mr-2 inline-block" />
+						<RefreshCwIcon
+							class="mr-1.5 h-4 w-4 shrink-0 md:mr-2 md:h-6 md:w-6"
+						/>
 						{m["settings.privacy.cache.refresh_cache"]()}
 					</button>
 					<button
 						onclick={clearCache}
 						class={clsx(
-							"btn flex flex-1 items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
+							"btn flex flex-1 items-center justify-center rounded-lg border border-[--border-accent-subtle] px-2 py-2 max-md:text-sm md:p-4",
 							!$effects && "!scale-100",
 						)}
 						disabled={isLoadingCache || isClearingData}
 					>
-						<TrashIcon size="24" class="mr-2 inline-block" />
+						<TrashIcon
+							class="mr-1.5 h-4 w-4 shrink-0 md:mr-2 md:h-6 md:w-6"
+						/>
 						{m["settings.privacy.cache.clear_cache"]()}
 					</button>
 				</div>
 			</div>
 
+			<hr />
 			<div class="flex flex-col gap-4">
 				<div class="flex flex-col gap-2">
 					<p class="text-base font-bold">
@@ -331,24 +336,16 @@
 				<button
 					onclick={clearAllData}
 					class={clsx(
-						"btn flex w-full items-center justify-center rounded-lg p-4 text-black dynadark:text-white",
+						"btn flex w-full items-center justify-center rounded-lg border border-[--border-accent-subtle] px-2 py-2 max-md:text-sm md:p-4",
 						!$effects && "!scale-100",
 					)}
 					disabled={isClearingData}
 				>
-					<TrashIcon size="24" class="mr-2 inline-block" />
+					<TrashIcon
+						class="mr-1.5 h-4 w-4 shrink-0 md:mr-2 md:h-6 md:w-6"
+					/>
 					{m["settings.privacy.site_data.clear_all_data"]()}
 				</button>
-			</div>
-
-			<div class="flex justify-center">
-				<a
-					href={resolve("/debug")}
-					class="flex items-center gap-1 text-xs text-muted transition-colors hover:text-foreground"
-				>
-					<BugIcon size="14" />
-					{m["settings.privacy.debug_link"]()}
-				</a>
 			</div>
 		</div>
 	</div></Panel

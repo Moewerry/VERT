@@ -106,7 +106,7 @@
 		onkeydown={() => {}}
 		tabindex="0"
 		role="dialog"
-		class="flex w-full max-w-lg flex-col items-center justify-between gap-6 rounded-lg bg-panel p-5 shadow-md"
+		class="flex w-full max-w-lg flex-col items-center justify-between gap-6 rounded-2.5xl bg-panel p-5"
 		in:fade={{
 			duration,
 			easing: quintOut,
@@ -128,14 +128,14 @@
 					{#if badge.tooltip}
 						<Tooltip text={badge.tooltip} position="bottom">
 							<div
-								class="rounded-md bg-{badge.color} px-1.5 py-0.5 font-display text-sm text-white"
+								class="rounded-md bg-{badge.color} px-1.5 py-0.5 font-display text-sm text-on-accent"
 							>
 								{badge.text}
 							</div>
 						</Tooltip>
 					{:else}
 						<div
-							class="rounded-md bg-{badge.color} px-1.5 py-0.5 font-display text-sm text-white"
+							class="rounded-md bg-{badge.color} px-1.5 py-0.5 font-display text-sm text-on-accent"
 						>
 							{badge.text}
 						</div>
@@ -154,10 +154,10 @@
 					{disabled}
 					class={clsx(
 						"flex items-center gap-2 rounded-md p-2 px-6 duration-200",
-						"enabled:hover:scale-105 enabled:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50",
+						"enabled:hover:scale-105 enabled:active:scale-100 disabled:cursor-not-allowed disabled:text-disabled disabled:opacity-50",
 						primary || i === 1
-							? `text-black bg-accent-${color}`
-							: "bg-button text-black dynadark:text-white",
+							? `text-on-accent bg-accent-${color}`
+							: "bg-button text-accent",
 					)}
 					onclick={() => action()}
 				>

@@ -4,7 +4,7 @@
 </script>
 
 <div
-	class="fixed bottom-28 right-0 z-50 flex flex-col-reverse gap-4 p-4 md:bottom-0"
+	class="fixed bottom-[env(safe-area-inset-bottom)] right-0 z-50 flex flex-col-reverse gap-4 p-4 md:bottom-0"
 >
 	{#each ToastManager.toasts as toast (toast.id)}
 		<div class="flex justify-end">

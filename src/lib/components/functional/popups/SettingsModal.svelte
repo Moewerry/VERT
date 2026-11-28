@@ -50,24 +50,21 @@
 	]);
 
 	const getAvailableConverters = (vertFile: VertFile) => {
-		const availableConverters = vertFile.converters.filter(
-			(converter) => !vertFile.unavailableConverters[converter.name],
-		);
+		return vertFile.isZip()
+			? vertFile.converters.filter((converter) => converter.isAvailable())
+			: vertFile.findConverters([vertFile.from, vertFile.to]);
+	};
 
-		// image sequences can be converted locally (local ffmpeg) or on the server (vertd)
-		if (vertFile.sequenceKind)
-			return availableConverters.filter(
-				(converter) =>
-					converter.name === "ffmpeg-video" ||
-					converter.name === "vertd",
-			);
-
-		const supportedConverters = vertFile.findConverters(
-			[vertFile.from, vertFile.to],
-			vertFile.unavailableConverters,
-		);
-
-		return vertFile.isZip() ? availableConverters : supportedConverters;
+	const engineLabels: Record<string, () => string> = {
+		imagemagick: m["convert.settings.engines.imagemagick"],
+		libvips: m["convert.settings.engines.libvips"],
+		vectorizer: m["convert.settings.engines.vectorizer"],
+		"ffmpeg-image": m["convert.settings.engines.ffmpeg_image"],
+		ffmpeg: m["convert.settings.engines.ffmpeg"],
+		"spessasynth-midi": m["convert.settings.engines.spessasynth_midi"],
+		"spessasynth-soundfont":
+			m["convert.settings.engines.spessasynth_soundfont"],
+		pandoc: m["convert.settings.engines.pandoc"],
 	};
 
 	const getValidConverter = (vertFile: VertFile, converterName?: string) => {
@@ -103,15 +100,13 @@
 		categories: SettingCategories;
 	}>({ fileId: undefined, categories: {} });
 	const settingsReady = $derived(
-		!targetFile ||
-			!!targetFile.sequenceKind ||
-			loadedSettings.fileId === targetFile.id,
+		!targetFile || loadedSettings.fileId === targetFile.id,
 	);
 	const availableCategories = $derived(
 		settingsReady ? loadedSettings.categories : {},
 	);
 
-	// resolve a value against a setting's options, translating codec aliases (e.g. mediabunny's "avc" is vertd's "h264")
+	// Resolve a value against a setting's options, translating codec aliases.
 	const resolveSettingValue = (
 		value: unknown,
 		setting: SettingDefinition,
@@ -154,8 +149,6 @@
 	};
 
 	const settingTabs = $derived.by((): SettingCategories => {
-		// sequences expose only Converter tab (ffmpeg/vertd)
-		if (targetFile?.sequenceKind) return { Converter: [] };
 		if (!settingsReady) return {};
 
 		const categories = Object.fromEntries(
@@ -182,7 +175,6 @@
 		const key = tab.toLowerCase();
 		if (key === "converter") return m["convert.settings.tabs.converter"]();
 		if (key === "general") return m["convert.settings.tabs.general"]();
-		if (key === "video") return m["convert.settings.tabs.video"]();
 		if (key === "audio") return m["convert.settings.tabs.audio"]();
 		if (key === "image") return m["convert.settings.tabs.image"]();
 		return tab;
@@ -193,7 +185,7 @@
 		const currentConverter = settings.converter;
 		let cancelled = false;
 
-		if (!currentFile || currentFile.sequenceKind) return;
+		if (!currentFile) return;
 
 		void currentFile
 			.getAvailableSettings(currentFile, currentConverter)
@@ -232,10 +224,8 @@
 		const referenceFile = targetFile;
 		const targetFiles =
 			selectedFileId === allFilesValue && referenceFile
-				? files.files.filter((f) =>
-						referenceFile.sequenceKind
-							? f.sequenceKind === referenceFile.sequenceKind
-							: getFileType(f) === getFileType(referenceFile),
+				? files.files.filter(
+						(f) => getFileType(f) === getFileType(referenceFile),
 					)
 				: files.files.filter((f) => f.id === selectedFileId);
 		if (targetFiles.length === 0) {
@@ -262,18 +252,6 @@
 
 				void converter.init();
 
-				if (targetFile.sequenceKind) {
-					targetFile.conversionSettings = {
-						...targetFile.conversionSettings,
-						converter: converter.name,
-					};
-					log(
-						["settings", "modal"],
-						`set converter for sequence ${targetFile.name}: ${converter.name}`,
-					);
-					continue;
-				}
-
 				const categories =
 					await converter.getAvailableSettings(targetFile);
 				const supportedKeys = new Set(
@@ -295,7 +273,7 @@
 				// apply defaults, then existing settings, then new settings on top
 				targetFile.conversionSettings = {
 					...defaultSettings,
-					// existing settings may come from another converter (e.g. "avc")
+					// Existing settings may come from another converter.
 					...sanitizeSettings(
 						targetFile.conversionSettings,
 						categories,
@@ -320,9 +298,7 @@
 		if (!targetFile) return;
 		if (settings.converter) return;
 
-		settings.converter =
-			targetFile.conversionSettings.converter ||
-			getValidConverter(targetFile)?.name;
+		settings.converter = getValidConverter(targetFile)?.name;
 	});
 </script>
 
@@ -363,22 +339,20 @@
 					options={fileOptions}
 					selected={selectedFileId}
 					style="inline"
+					ariaLabel={m["convert.settings.description"]()}
 					onselect={(value) => {
 						selectedFileId = value;
 						settings = {};
 					}}
 				/>
-				{#if selectedFileId !== allFilesValue}
-					<p class="mt-1 text-xs text-muted">
-						{m["convert.settings.file_id"]({
-							id: targetFile.id ?? "N/A",
-						})}
-					</p>
-				{:else}
-					<p class="mt-1 text-xs text-muted">
-						{m["convert.settings.file_id"]({ id: "N/A" })}
-					</p>
-				{/if}
+				<p class="mt-1 text-xs text-muted">
+					{m["convert.settings.file_id"]({
+						id:
+							selectedFileId === allFilesValue
+								? m["convert.panel.na"]()
+								: targetFile.id,
+					})}
+				</p>
 			</div>
 
 			{#if settingsReady && Object.keys(settingTabs).length > 0}
@@ -407,10 +381,15 @@
 						out:fade={{ duration, easing: quintOut }}
 					>
 						{#if !settingsReady}
-							<!-- tabs still loading-->
+							<p class="text-sm text-muted" role="status">
+								{m["convert.settings.loading"]()}
+							</p>
 						{:else if activeTab === "Converter"}
 							<div class="flex flex-col gap-2">
 								{#each availableConverters as converter (converter.name)}
+									{@const engineLabel =
+										engineLabels[converter.name]?.() ??
+										converter.name}
 									{@const variantLabel =
 										converter.getVariantLabel()}
 									{@const variantOptions =
@@ -421,16 +400,21 @@
 										class={clsx(
 											"w-full rounded-xl border-2 border-button p-3 text-left",
 											isSelected &&
-												"bg-accent-purple text-black",
+											"bg-accent-purple text-on-accent",
 											$effects && "transition",
 										)}
 										onclick={() => {
 											settings.converter = converter.name;
 										}}
 									>
-										{converter.name}{variantLabel
-											? ` (${variantLabel})`
-											: ""}
+										{variantLabel
+											? m[
+													"convert.settings.engines.with_variant"
+												]({
+													engine: engineLabel,
+													variant: variantLabel,
+												})
+											: engineLabel}
 									</button>
 									{#if isSelected && variantOptions}
 										<div class="ml-3 flex flex-wrap gap-2">
@@ -440,7 +424,7 @@
 														"rounded-lg border-2 border-button px-3 py-1.5 text-sm",
 														converter.getVariantValue() ===
 															option.value &&
-															"bg-accent-purple text-black",
+													"bg-accent-purple text-on-accent",
 														$effects &&
 															"transition",
 													)}

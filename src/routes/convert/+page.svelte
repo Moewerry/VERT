@@ -5,142 +5,36 @@
 	import Panel from "#lib/components/visual/Panel.svelte";
 	import ProgressBar from "#lib/components/visual/ProgressBar.svelte";
 	import Tooltip from "#lib/components/visual/Tooltip.svelte";
+	import { fileTypeAppearance } from "#lib/components/visual/file-type-appearance";
 	import {
 		categories,
 		categoryByConverter,
 		type ConverterCategory,
 	} from "#lib/converters";
-	import {
-		effects,
-		files,
-		gradientColor,
-		showGradient,
-		dropdownStates,
-		fileSettings,
-	} from "#lib/store/index.svelte";
+	import { effects, files, gradientColor } from "#lib/store/index.svelte";
 	import { VertFile } from "#lib/types";
-	import type { Component } from "svelte";
-	import {
-		AudioLines,
-		ArchiveIcon,
-		BookText,
-		DownloadIcon,
-		FileArchiveIcon,
-		FileMusicIcon,
-		FileQuestionMarkIcon,
-		FileVideoCameraIcon,
-		FilmIcon,
-		ImageIcon,
-		ImageOffIcon,
-		RotateCwIcon,
-		XIcon,
-	} from "@lucide/svelte";
+	import { DownloadIcon, RotateCwIcon, XIcon } from "@lucide/svelte";
 	import { m } from "#lib/paraglide/messages";
-	import { Settings } from "#lib/sections/settings/index.svelte";
 	import { MAX_ARRAY_BUFFER_SIZE } from "#lib/store/index.svelte";
 	import { GB } from "#lib/util/consts";
-	import { formatBytes } from "#lib/util/file";
-	import SettingsModal from "#lib/components/functional/popups/SettingsModal.svelte";
-	import { ToastManager } from "#lib/util/toast.svelte";
-	import { vertdSizeLimit } from "#lib/sections/settings/vertdSettings.svelte";
 	import clsx from "clsx";
 
-	const gradientColors: Record<ConverterCategory, string> = {
-		image: "blue",
-		audio: "purple",
-		video: "red",
-		doc: "green",
-		archive: "pink",
-		unknown: "pink",
-	};
-
-	const gradientVars: Record<ConverterCategory, string> = {
-		audio: "--bg-gradient-purple-alt",
-		video: "--bg-gradient-red-alt",
-		doc: "--bg-gradient-green-alt",
-		image: "--bg-gradient-blue-alt",
-		archive: "--bg-gradient-pink-alt",
-		unknown: "--bg-gradient-pink-alt",
-	};
-
-	type FileType = "archive" | ConverterCategory | "unknown";
-
-	const fileTypeIcons: Record<FileType, Component> = {
-		archive: ArchiveIcon,
-		audio: AudioLines,
-		video: FilmIcon,
-		doc: BookText,
-		image: ImageIcon,
-		unknown: FileQuestionMarkIcon,
-	};
-
-	const fileTypeBigIcons: Record<FileType, Component> = {
-		archive: FileArchiveIcon,
-		audio: FileMusicIcon,
-		video: FileVideoCameraIcon,
-		doc: BookText,
-		image: ImageIcon,
-		unknown: ImageOffIcon,
-	};
-
-	const fileTypeColors: Record<FileType, string> = {
-		archive: "bg-accent-pink",
-		audio: "bg-accent-purple",
-		video: "bg-accent-red",
-		doc: "bg-accent-green",
-		image: "bg-accent-blue",
-		unknown: "bg-accent-pink",
-	};
-
-	const getFileType = (file: VertFile): FileType => {
+	const getFileType = (
+		file: VertFile,
+		converterName?: string,
+	): ConverterCategory => {
 		if (file.isZip()) return "archive";
+		if (file.isAnimatedImage) return "image";
 		return (
-			categoryByConverter[getCurrentConverter(file)?.name ?? ""] ??
-			"unknown"
+			categoryByConverter[
+				converterName ?? file.converters[0]?.name ?? ""
+			] ?? "unknown"
 		);
 	};
 
-	const getFileTypeLabel = (fileType: FileType): string => {
+	const getFileTypeLabel = (fileType: ConverterCategory): string => {
 		return m[`convert.errors.${fileType}`]();
 	};
-
-	let processedFileIds = $state(new Set<string>());
-
-	$effect(() => {
-		const limit = $vertdSizeLimit;
-		for (const file of files.files) {
-			const exceedsLimit = file.size > limit;
-			const unavailable = file.unavailableConverters;
-			const shouldMarkUnavailable = exceedsLimit
-				? !unavailable["vertd"]
-				: unavailable["vertd"];
-
-			if (shouldMarkUnavailable) {
-				file.unavailableConverters = exceedsLimit
-					? { ...unavailable, vertd: "vertd-size-limit" }
-					: Object.fromEntries(
-							Object.entries(unavailable).filter(
-								([key]) => key !== "vertd",
-							),
-						);
-			}
-			if (exceedsLimit)
-				file.unavailableConverters["vertd"] = "vertd-size-limit";
-			else delete file.unavailableConverters["vertd"];
-
-			if (!exceedsLimit || file.vertdSizeWarningShown) continue;
-
-			file.vertdSizeWarningShown = true;
-			ToastManager.add({
-				type: "warning",
-				message: m["convert.errors.vertd.file_too_large"]({
-					filename: file.name,
-					fileSize: formatBytes(file.size),
-					limit: formatBytes(limit),
-				}),
-			});
-		}
-	});
 
 	const getCurrentConverter = (file: VertFile) => {
 		const converterName = file.conversionSettings.converter;
@@ -164,111 +58,38 @@
 		return readyConverter ?? availableConverters[0];
 	};
 
-	$effect(() => {
-		if (!Settings.instance.settings || files.files.length === 0) return;
-
-		files.files.forEach((file) => {
-			const settings = Settings.instance.settings;
-			if (processedFileIds.has(file.id)) return;
-
-			const converter = getCurrentConverter(file);
-			if (!converter) return;
-			const category = categoryByConverter[converter.name];
-			if (!category) return;
-
-			let targetFormat: string | undefined;
-
-			// restore saved format (if navigated back to page for example)
-			const savedFormat = $dropdownStates[file.name];
-			if (
-				savedFormat &&
-				savedFormat !== file.from &&
-				categories[category]?.formats.includes(savedFormat)
-			) {
-				targetFormat = savedFormat;
-			} else if (settings.useDefaultFormat) {
-				// else use default format if enabled
-				let defaultFormat: string | undefined;
-				const df = settings.defaultFormat;
-				if (category === "image") defaultFormat = df.image;
-				else if (category === "audio") defaultFormat = df.audio;
-				else if (category === "video") defaultFormat = df.video;
-				else if (category === "doc") defaultFormat = df.document;
-
-				if (
-					defaultFormat &&
-					defaultFormat !== file.from &&
-					categories[category]?.formats.includes(defaultFormat)
-				) {
-					targetFormat = defaultFormat;
-				}
-			}
-
-			// or use the first format the file can actually convert to
-			if (!targetFormat) {
-				const formats = categories[category]?.formats ?? [];
-				targetFormat =
-					formats.find(
-						(f) =>
-							f !== file.from &&
-							file.hasAvailableConverter(file.from, f),
-					) ??
-					formats.find((f) => f !== file.from) ??
-					formats[0] ??
-					"";
-			}
-
-			file.to = targetFormat;
-			files.preloadConverters(file);
-			processedFileIds.add(file.id);
-		});
-	});
-
-	const handleSelect = (option: string, file: VertFile) => {
+	const handleSelect = (file: VertFile) => {
 		file.result = null;
 		files.preloadConverters(file);
 	};
 
 	$effect(() => {
-		// Set gradient color depending on the file types
-		const fileTypes = files.files
-			.map((file) => {
-				const category =
-					categoryByConverter[getCurrentConverter(file)?.name ?? ""];
-				return file.isZip()
-					? gradientColors.archive
-					: category
-						? gradientColors[category]
-						: null;
-			})
-			.filter((type): type is string => type !== null);
-
-		const uniqueTypes = new Set(fileTypes);
-		const type =
-			files.files.length > 0 &&
-			fileTypes.length === files.files.length &&
-			uniqueTypes.size === 1
-				? fileTypes[0]
-				: "";
-
-		if (files.files.length === 0 || !type) showGradient.set(false);
-		else showGradient.set(true);
-
-		gradientColor.set(type);
+		const fileTypes = files.files.map((file) =>
+			getFileType(file, getCurrentConverter(file)?.name),
+		);
+		const [firstType] = fileTypes;
+		gradientColor.set(
+			firstType &&
+				firstType !== "unknown" &&
+				fileTypes.every((type) => type === firstType)
+				? fileTypeAppearance[firstType].accent
+				: "",
+		);
 	});
 </script>
 
 {#snippet fileItem(file: VertFile)}
 	{@const currentConverter = getCurrentConverter(file)}
-	{@const name = currentConverter?.name || "unknown"}
-	{@const category = categoryByConverter[name]}
-	{@const fileType = getFileType(file)}
-	{@const Icon = fileTypeIcons[fileType]}
+	{@const fileType = getFileType(file, currentConverter?.name)}
+	{@const { icon: Icon, accent } = fileTypeAppearance[fileType]}
 	{@const isInitializing =
 		currentConverter?.status === "idle" ||
 		currentConverter?.status === "downloading" ||
 		currentConverter?.status === "initializing"}
-	<Panel class="relative flex min-w-0 flex-col gap-4 p-5">
+	<Panel
+		class="file-conversion-card inset-frame flex min-w-0 flex-col gap-4 p-5"
+		--file-type-accent={accent}
+	>
 		<div class="flex h-8 w-full flex-shrink-0 items-center gap-2">
 			<Tooltip
 				text={fileType === "unknown"
@@ -279,10 +100,14 @@
 							? m["convert.tooltips.document_file"]()
 							: fileType === "audio"
 								? m["convert.tooltips.audio_file"]()
-								: m["convert.tooltips.video_file"]()}
+								: m["convert.tooltips.image_file"]()}
 				position="bottom"
 			>
-				<Icon size="24" class="flex-shrink-0" />
+				<span
+					class="file-type-tile flex size-8 items-center justify-center rounded-lg"
+				>
+					<Icon size="18" />
+				</span>
 			</Tooltip>
 			<div class="flex-grow overflow-hidden">
 				{#if file.processing}
@@ -328,35 +153,24 @@
 			</div>
 			<button
 				class="flex h-full w-8 flex-shrink-0 items-center justify-center rounded-full hover:bg-panel-alt"
+				aria-label={m["convert.tooltips.remove_file"]()}
+				title={m["convert.tooltips.remove_file"]()}
 				onclick={() => files.remove(file)}
 			>
 				<XIcon size="24" class="text-muted" />
 			</button>
 		</div>
 		{#if !currentConverter}
-			{#if file.name.startsWith("vertd")}
-				<div
-					class="flex h-full flex-col justify-center text-center text-failure"
-				>
-					<p class="font-body font-bold">
-						{m["convert.errors.cant_convert"]()}
-					</p>
-					<p class="font-normal">
-						{m["convert.errors.vertd.server"]()}
-					</p>
-				</div>
-			{:else}
-				<div
-					class="flex h-full flex-col justify-center text-center text-failure"
-				>
-					<p class="font-body font-bold">
-						{m["convert.errors.cant_convert"]()}
-					</p>
-					<p class="font-normal">
-						{m["convert.errors.unsupported_format"]()}
-					</p>
-				</div>
-			{/if}
+			<div
+				class="flex h-full flex-col justify-center text-center text-failure"
+			>
+				<p class="font-body font-bold">
+					{m["convert.errors.cant_convert"]()}
+				</p>
+				<p class="font-normal">
+					{m["convert.errors.unsupported_format"]()}
+				</p>
+			</div>
 		{:else}
 			{@const formatInfo = currentConverter.supportedFormats.find(
 				(f) => f.name === file.from,
@@ -373,7 +187,7 @@
 						{m["convert.errors.format_output_only"]()}
 					</p>
 				</div>
-			{:else if isLarge && !file.supportsStreaming()}
+			{:else if isLarge}
 				<div
 					class="flex h-full flex-col justify-center text-center text-failure"
 				>
@@ -405,23 +219,21 @@
 						class="relative flex h-[152px] w-full gap-4 overflow-hidden"
 					>
 						<div class="h-full w-1/2 overflow-hidden rounded-xl">
-							{#if file.blobUrl}
+							{#if fileType === "image" && file.blobUrl}
 								<img
 									class="h-full w-full object-cover"
 									src={file.blobUrl}
 									alt={`${file.name} (${file.id})`}
 								/>
 							{:else}
-								{@const Icon = fileTypeBigIcons[fileType]}
 								<div
-									class="flex h-full w-full items-center justify-center text-black"
-									style:background="var({gradientVars[
-										file.isZip()
-											? 'archive'
-											: (category ?? 'unknown')
-									]})"
+									class="file-type-tile flex h-full w-full items-center justify-center"
 								>
-									<Icon size="56" />
+									<span
+										class="flex size-16 items-center justify-center rounded-2xl bg-white/55"
+									>
+										<Icon size="32" />
+									</span>
 								</div>
 							{/if}
 						</div>
@@ -436,8 +248,7 @@
 								{categories}
 								from={file.from}
 								bind:selected={file.to}
-								onselect={(option) =>
-									handleSelect(option, file)}
+								onselect={() => handleSelect(file)}
 								{file}
 							/>
 							<div
@@ -446,17 +257,22 @@
 								<Tooltip
 									text={m["convert.tooltips.convert_file"]()}
 									position="bottom"
+									light
 								>
 									<button
 										class={clsx(
-											"btn h-14 w-14 p-0 text-black",
+											"btn w-11 bg-[--file-type-accent] p-0 text-on-accent md:w-14",
 											!$effects && "!scale-100",
-											fileTypeColors[fileType],
 										)}
+										aria-label={m[
+											"convert.tooltips.convert_file"
+										]()}
 										disabled={!files.isReady(file)}
 										onclick={() => file.convert()}
 									>
-										<RotateCwIcon size="24" />
+										<RotateCwIcon
+											class="h-5 w-5 md:h-6 md:w-6"
+										/>
 									</button>
 								</Tooltip>
 								<Tooltip
@@ -465,13 +281,15 @@
 								>
 									<button
 										class={clsx(
-											"btn h-14 w-14 p-0",
+											"btn w-11 p-0 md:w-14",
 											!$effects && "!scale-100",
 										)}
 										onclick={file.download}
 										disabled={!file.result}
 									>
-										<DownloadIcon size="24" />
+										<DownloadIcon
+											class="h-5 w-5 md:h-6 md:w-6"
+										/>
 									</button>
 								</Tooltip>
 							</div>
@@ -483,13 +301,13 @@
 	</Panel>
 {/snippet}
 
-<div class="-mt-4 flex flex-col items-center justify-center gap-8 px-4 md:p-0">
+<div class="-mt-4 flex flex-col items-center justify-center gap-6 px-4 md:p-0">
 	<div class="w-full max-w-[778px]">
 		<ConversionPanel />
 	</div>
 
 	<div
-		class="grid w-full max-w-[778px] auto-rows-[240px] grid-cols-1 gap-4 md:grid-cols-2 md:p-0"
+		class="conversion-items grid w-full max-w-[778px] auto-rows-[240px] grid-cols-1 gap-4 md:grid-cols-2 md:p-0"
 	>
 		{#each files.files as file, i (file.id)}
 			{#if files.files.length >= 2 && i === 1}
@@ -508,9 +326,12 @@
 	</div>
 </div>
 
-{#if $fileSettings !== null}
-	<SettingsModal
-		file={$fileSettings}
-		onclose={() => ($fileSettings = null)}
-	/>
-{/if}
+<style>
+	.conversion-items :global(.file-conversion-card) {
+		background-color: color-mix(
+			in srgb,
+			var(--file-type-accent) 16%,
+			var(--bg-panel)
+		);
+	}
+</style>

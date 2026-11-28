@@ -1,5 +1,5 @@
 import type { FFmpeg } from "@ffmpeg/ffmpeg";
-import type { AudioStreamProbe } from "./video/ffmpeg.video.probe";
+import type { AudioStreamProbe } from "./ffmpeg.probe";
 
 export type LogFn = (...args: unknown[]) => void;
 

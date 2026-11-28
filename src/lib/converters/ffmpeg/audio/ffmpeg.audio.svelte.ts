@@ -1,5 +1,4 @@
 import { m } from "#lib/paraglide/messages";
-import { Settings } from "#lib/sections/settings/index.svelte";
 import { VertFile } from "#lib/types";
 import type {
 	ConversionSettings,
@@ -11,23 +10,18 @@ import { browser } from "$app/env";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 import { FormatInfo, formatDuration } from "../../converter.svelte";
 import { applyPriorities } from "../../priority";
-import { videoFormats } from "../../vertd/vertd.svelte";
 import { BaseFFmpegConverter } from "../ffmpeg.base.svelte";
-import { getCodecs, toArgs } from "../ffmpeg.codecs";
+import { getAudioCodec } from "../ffmpeg.codecs";
 import {
 	getDecodableAudioCodecs,
 	pickUsableAudioStreams,
 } from "../ffmpeg.decoders";
-import { avWithArt, avWithBg, extractAlbumArt } from "../utils/ffmpeg";
-import { probeAudioStreams } from "../video/ffmpeg.video.probe";
+import { probeAudioStreams } from "../ffmpeg.probe";
 
 // TODO: differentiate in UI? (not native formats)
 export class FFmpegConverter extends BaseFFmpegConverter {
 	public name = "ffmpeg";
 	public ready = $state(false);
-
-	// non supported audio to video formats
-	private cantConvert: string[] = ["ogx", "y4m", "ivf"]; // y4m/ivf are uncompressed/raw video containers without audio
 
 	public supportedFormats = applyPriorities("ffmpeg", [
 		new FormatInfo("mp3", true, true),
@@ -61,13 +55,6 @@ export class FFmpegConverter extends BaseFFmpegConverter {
 		new FormatInfo("tta", true, true),
 		new FormatInfo("amr", true, false), // only decode in ffmpeg-wasm
 		new FormatInfo("ape", true, false),
-		...videoFormats.map(
-			//  exclude cantConvert from audio to video
-			(f: string) => {
-				const isCantConvert = this.cantConvert.includes(f);
-				return new FormatInfo(f, true, !isCantConvert, false);
-			},
-		),
 	]);
 
 	constructor() {
@@ -100,21 +87,8 @@ export class FFmpegConverter extends BaseFFmpegConverter {
 			placeholder: m["convert.settings.audio.channels.placeholder"](),
 		};
 
-		/*
-		 *	common
-		 */
-		const metadata: SettingDefinition = {
-			key: "metadata",
-			label: m["convert.settings.common.metadata"](),
-			type: "boolean",
-			default: Settings.instance.settings.metadata,
-		};
-
-		// resize, crop, rotate - prob want a ui
-
 		return {
 			Audio: [bitrate, sampleRate, channels],
-			General: [metadata],
 		};
 	}
 
@@ -158,17 +132,6 @@ export class FFmpegConverter extends BaseFFmpegConverter {
 			const bitrate = Number(normalized.bitrate);
 			if (Number.isFinite(bitrate) && bitrate > 256)
 				change("bitrate", "256");
-		} else if (to === ".amv") {
-			change("sampleRate", "22050");
-			change("channels", "1");
-			change("bitrate", "32");
-		} else if (to === ".mpg" || to === ".mpeg" || to === ".vob") {
-			const bitrate = Number(normalized.bitrate);
-			if (Number.isFinite(bitrate) && bitrate > 0)
-				change("bitrate", Math.pow(2, Math.round(Math.log2(bitrate))));
-		} else if (to === ".gxf") {
-			change("sampleRate", "48000");
-			change("channels", "1");
 		}
 
 		return { settings: normalized, changes };
@@ -179,8 +142,17 @@ export class FFmpegConverter extends BaseFFmpegConverter {
 		to: string,
 		settings: ConversionSettings,
 	): Promise<VertFile> {
-		this.trackConversion(input);
 		if (!to.startsWith(".")) to = `.${to}`;
+		if (
+			!this.supportedFormats.some(
+				(format) => format.name === input.from && format.fromSupported,
+			) ||
+			!this.supportedFormats.some(
+				(format) => format.name === to && format.toSupported,
+			)
+		)
+			throw new Error(m["convert.errors.cant_convert"]());
+		this.trackConversion(input);
 		this.log(`converting ${input.name} (${input.id}) to ${to}`);
 		const startedAt = performance.now();
 
@@ -262,8 +234,7 @@ export class FFmpegConverter extends BaseFFmpegConverter {
 			if (specialHandled) {
 				return specialHandled;
 			} else {
-				const command = await this.buildConversionCommand(
-					ffmpeg,
+				const command = this.buildConversionCommand(
 					input,
 					to,
 					conversionSettings,
@@ -304,49 +275,23 @@ export class FFmpegConverter extends BaseFFmpegConverter {
 		}
 	}
 
-	private async buildConversionCommand(
-		ffmpeg: FFmpeg,
+	private buildConversionCommand(
 		input: VertFile,
 		to: string,
 		settings: ConversionSettings,
 		isAlac: boolean = false,
-	): Promise<string[]> {
-		const inputFormat = input.from.slice(1);
-		const outputFormat = to.slice(1);
+	): string[] {
 		const m4a = isAlac || to === ".m4a";
 
 		const userBitrate = settings.bitrate;
 		const userSampleRate = settings.sampleRate;
-		const keepMetadata = settings.metadata;
 
 		// else normal single file conversion
 
 		let audioBitrateArgs: string[] = [];
 		let sampleRateArgs: string[] = [];
 		let channelsArgs: string[] = [];
-		let metadataArgs: string[] = [];
 		const extraArgs: string[] = [];
-		if (to === ".amv") {
-			// amv requires mono audio, 32kbps, and 22050 sample rate
-			// block size is 22050 (sample rate) / fps. max is 8192, so we have to force a higher fps
-			const amvFps = 3;
-			extraArgs.push(
-				"-r",
-				String(amvFps),
-				"-block_size",
-				String(Math.floor(22050 / amvFps)),
-			);
-		}
-
-		this.log(`keep metadata: ${keepMetadata}`);
-		if (!keepMetadata) {
-			metadataArgs = [
-				"-map_metadata", // remove metadata
-				"-1",
-				"-map_chapters", // remove chapters
-				"-1",
-			];
-		}
 
 		if (userBitrate) {
 			audioBitrateArgs = ["-b:a", `${userBitrate}k`];
@@ -366,80 +311,18 @@ export class FFmpegConverter extends BaseFFmpegConverter {
 			this.log(`using user setting for audio channels: ${channels}`);
 		}
 
-		// video to audio
-		if (videoFormats.includes(inputFormat)) {
-			this.log(
-				`Converting video ${input.from} to audio ${to} (${input.name} ${input.id})`,
-			);
-			const usable = pickUsableAudioStreams(
-				await probeAudioStreams(ffmpeg, "input"),
-				getDecodableAudioCodecs(),
-			);
-			if (!usable.length) throw new Error(m["workers.errors.no_audio"]());
-			this.log(`extracting audio stream #${usable[0].index}`);
-			return [
-				"-i",
-				"input",
-				"-map",
-				`0:${usable[0].index}`,
-				...metadataArgs,
-				...audioBitrateArgs,
-				...sampleRateArgs,
-				...channelsArgs,
-				...extraArgs,
-				"output" + to,
-			];
-		}
-
-		// audio to video
-		if (videoFormats.includes(outputFormat)) {
-			this.log(
-				`Converting audio ${input.from} to video ${to} (${input.name} ${input.id})`,
-			);
-
-			const hasAlbumArt = keepMetadata
-				? await extractAlbumArt(ffmpeg)
-				: false;
-			const codecArgs = toArgs(to, isAlac);
-
-			if (hasAlbumArt) {
-				this.log("Using album art as video background");
-				return avWithArt(
-					to,
-					codecArgs,
-					metadataArgs,
-					audioBitrateArgs,
-					sampleRateArgs,
-					channelsArgs,
-					extraArgs,
-				);
-			} else {
-				this.log("Using solid color background");
-				return avWithBg(
-					to,
-					toArgs(to, isAlac),
-					metadataArgs,
-					audioBitrateArgs,
-					sampleRateArgs,
-					channelsArgs,
-					extraArgs,
-				);
-			}
-		}
-
 		// audio to audio
 		this.log(
 			`Converting audio ${input.from} to audio ${to} (${input.name} ${input.id})`,
 		);
-		const { audio: audioCodec } = getCodecs(to, isAlac);
-		if (m4a && keepMetadata) extraArgs.push("-c:v", "copy"); // for album art
+		const audioCodec = getAudioCodec(to, isAlac);
+		if (m4a) extraArgs.push("-c:v", "copy"); // for album art
 
 		return [
 			"-i",
 			"input",
 			"-c:a",
 			audioCodec,
-			...metadataArgs,
 			...audioBitrateArgs,
 			...sampleRateArgs,
 			...channelsArgs,

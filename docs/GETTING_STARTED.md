@@ -37,6 +37,8 @@ To run the project locally, run `bun dev`.
 
 This will start a development server. Open your browser and navigate to `http://localhost:5173` to see the application.
 
+To opt in to self-signed HTTPS for development, run `VERT_DEV_HTTPS=true bun dev` and use `https://localhost:5173`.
+
 ### Building for Production
 
 To build the project for production, run `bun run build`.

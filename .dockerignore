@@ -5,6 +5,10 @@ dist/
 .output/
 .vercel/
 .vscode/
+.git/
+project.inlang/.lix/
+project.inlang/cache/
+src/lib/paraglide/
 
 LICENSE
 README.md

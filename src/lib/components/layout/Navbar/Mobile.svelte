@@ -1,9 +1,204 @@
 <script lang="ts">
-	import Navbar from "./Base.svelte";
+	import { afterNavigate } from "$app/navigation";
+	import { resolve } from "$app/paths";
+	import { page } from "$app/state";
+	import Logo from "#lib/components/visual/svg/Logo.svelte";
+	import { m } from "#lib/paraglide/messages";
+	import { files } from "#lib/store/index.svelte";
+	import { HouseIcon, MenuIcon } from "@lucide/svelte";
+	import { onMount } from "svelte";
+	import MobileLogo from "../MobileLogo.svelte";
+	import { navigationItems } from "./items";
+
+	let drawer: HTMLDialogElement;
+	let mounted = $state(false);
+	let menuOpen = $state(false);
+	let closingAnimation = $state.raw<Animation>();
+
+	function openMenu() {
+		if (drawer.open) return;
+		drawer.showModal();
+		menuOpen = true;
+	}
+
+	function finishClose() {
+		if (drawer?.open) drawer.close();
+		closingAnimation?.cancel();
+		closingAnimation = undefined;
+		menuOpen = false;
+	}
+
+	function closeMenu() {
+		if (!drawer?.open || closingAnimation) return;
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			finishClose();
+			return;
+		}
+
+		const animation = drawer.animate(
+			[
+				{ transform: getComputedStyle(drawer).transform },
+				{ transform: "translateX(100%)" },
+			],
+			{ duration: 180, easing: "ease-in", fill: "forwards" },
+		);
+		closingAnimation = animation;
+		animation.onfinish = finishClose;
+	}
+
+	function handleCloseRequest(event: Event) {
+		event.preventDefault();
+		closeMenu();
+	}
+
+	afterNavigate(closeMenu);
+
+	onMount(() => {
+		mounted = true;
+		const desktop = window.matchMedia("(min-width: 768px)");
+		const handleBreakpoint = () => {
+			if (desktop.matches) finishClose();
+		};
+		desktop.addEventListener("change", handleBreakpoint);
+		return () => {
+			desktop.removeEventListener("change", handleBreakpoint);
+			closingAnimation?.cancel();
+		};
+	});
 </script>
 
-<div class="z-100 fixed bottom-0 left-0 w-screen justify-center p-8 md:hidden">
-	<div class="flex flex-col items-center justify-center">
-		<Navbar />
+<header
+	class="pointer-events-none sticky top-0 z-30 px-4 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden"
+>
+	<div
+		class="mx-auto flex max-w-[40rem] items-center justify-between [&>*]:pointer-events-auto"
+	>
+		<MobileLogo />
+		<button
+			type="button"
+			aria-label={m["navbar.open_menu"]()}
+			aria-haspopup="dialog"
+			aria-controls="mobile-navigation"
+			aria-expanded={menuOpen}
+			disabled={!mounted}
+			class="icon-button bg-panel"
+			onclick={openMenu}
+		>
+			<MenuIcon size={20} aria-hidden="true" />
+		</button>
 	</div>
-</div>
+</header>
+
+<dialog
+	id="mobile-navigation"
+	aria-labelledby="mobile-navigation-title"
+	bind:this={drawer}
+	class:closing={!!closingAnimation}
+	onclose={() => (menuOpen = drawer.open)}
+	oncancel={handleCloseRequest}
+	onkeydown={(event) => {
+		if (event.key === "Escape") handleCloseRequest(event);
+	}}
+	onpointerdown={(event) => {
+		if (event.target === drawer) closeMenu();
+	}}
+	class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(19rem,84vw)] max-w-none overflow-y-auto overscroll-contain border-0 bg-panel text-foreground md:hidden"
+>
+	<div
+		class="flex min-h-full flex-col px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]"
+	>
+		<h2
+			id="mobile-navigation-title"
+			class="mb-4 flex h-12 shrink-0 items-center px-2 text-accent"
+		>
+			<span class="sr-only">VERT</span>
+			<span class="h-4 w-12" aria-hidden="true"><Logo /></span>
+		</h2>
+
+		<nav
+			aria-label={m["navbar.navigation"]()}
+			class="flex flex-1 flex-col gap-2"
+		>
+			{#each navigationItems as item (item.url)}
+				{@const Icon = item.icon}
+				{@const count =
+					item.url === "/convert" ? files.files.length : 0}
+				<a
+					href={resolve(item.url)}
+					aria-current={item.activeMatch(page.url.pathname)
+						? "page"
+						: undefined}
+					class="menu-link text-foreground"
+					onclick={closeMenu}
+				>
+					<Icon size={20} aria-hidden="true" class="shrink-0" />
+					<span class="min-w-0 flex-1 break-words">{item.name()}</span
+					>
+					{#if count}
+						<span
+							class="min-w-6 rounded-full bg-accent px-1.5 text-center text-xs leading-6 text-on-accent"
+							aria-hidden="true"
+						>
+							{count > 99 ? "99+" : count}
+						</span>
+						<span class="sr-only">{count}</span>
+					{/if}
+				</a>
+			{/each}
+			<a
+				href="https://example.com/"
+				target="_blank"
+				rel="noopener noreferrer"
+				class="menu-link text-foreground"
+				onclick={closeMenu}
+			>
+				<HouseIcon size={20} aria-hidden="true" class="shrink-0" />
+				<span class="min-w-0 flex-1 break-words"
+					>{m["navbar.back"]()}</span
+				>
+			</a>
+		</nav>
+	</div>
+</dialog>
+
+<style lang="postcss">
+	:global(html:has(#mobile-navigation[open])) {
+		overflow: hidden;
+	}
+
+	dialog::backdrop {
+		background: rgb(36 31 24 / 20%);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		dialog::backdrop {
+			transition: opacity 180ms ease-in;
+		}
+
+		dialog.closing::backdrop {
+			opacity: 0;
+		}
+
+		dialog[open] {
+			animation: slide-in 180ms ease-out;
+		}
+	}
+
+	@keyframes slide-in {
+		from {
+			transform: translateX(100%);
+		}
+	}
+
+	.icon-button {
+		@apply grid h-11 w-11 shrink-0 place-items-center rounded-xl text-foreground hover:bg-panel-highlight active:bg-panel-highlight;
+	}
+
+	.menu-link {
+		@apply flex min-h-11 items-center gap-3 rounded-xl bg-button px-4 py-2 hover:bg-panel-highlight active:bg-panel-highlight;
+	}
+
+	.menu-link[aria-current="page"] {
+		@apply bg-panel-highlight text-accent;
+	}
+</style>

@@ -3,7 +3,6 @@ import svg from "@poppanator/sveltekit-svg";
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
-import { execSync } from "child_process";
 import { resolve } from "node:path";
 import { defineConfig, type PluginOption } from "vite";
 import wasm from "vite-plugin-wasm";
@@ -11,23 +10,8 @@ import basicSsl from "@vitejs/plugin-basic-ssl";
 
 const pandocPath = (path: string) => resolve("node_modules/pandoc-wasm", path);
 
-// coolify removes the .git folder but exposes commit via SOURCE_COMMIT env variable
-let commitHash = process.env.SOURCE_COMMIT
-	? process.env.SOURCE_COMMIT.substring(0, 7) // shorten it lol
-	: "unknown";
-
-if (commitHash === "unknown") {
-	try {
-		commitHash = execSync("git rev-parse --short HEAD").toString().trim();
-	} catch (e) {
-		console.warn(`Could not determine Git commit hash: ${e}`);
-		commitHash = "unknown";
-	}
-}
-
 export default defineConfig(({ command }) => {
 	const plugins: PluginOption[] = [
-		basicSsl(),
 		sveltekit({
 			preprocess: vitePreprocess(),
 			adapter: adapter(),
@@ -38,7 +22,6 @@ export default defineConfig(({ command }) => {
 		paraglideVitePlugin({
 			project: "./project.inlang",
 			outdir: "./src/lib/paraglide",
-			strategy: ["localStorage", "preferredLanguage", "baseLocale"],
 		}),
 		svg({
 			includePaths: ["./src/lib/assets"],
@@ -55,7 +38,20 @@ export default defineConfig(({ command }) => {
 	];
 
 	if (command === "serve") {
-		plugins.unshift(wasm());
+		plugins.unshift(wasm(), {
+			name: "vert-dev-cross-origin-isolation",
+			configureServer(server) {
+				// SvelteKit handles some requests before Vite applies server.headers.
+				server.middlewares.use((_request, response, next) => {
+					response.setHeader("Cross-Origin-Embedder-Policy", "credentialless");
+					response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+					next();
+				});
+			},
+		});
+		if (process.env.VERT_DEV_HTTPS === "true") {
+			plugins.push(basicSsl());
+		}
 	}
 
 	return {
@@ -78,6 +74,8 @@ export default defineConfig(({ command }) => {
 			format: "es",
 		},
 		optimizeDeps: {
+			// Avoid reloading the conversion queue when Pandoc is first imported.
+			include: ["pandoc-wasm/core"],
 			exclude: [
 				"@ffmpeg/core",
 				"@ffmpeg/core-mt",
@@ -86,18 +84,8 @@ export default defineConfig(({ command }) => {
 				"wasm-vips",
 			],
 		},
-		server: {
-			https: true,
-			headers: {
-				"Cross-Origin-Embedder-Policy": "credentialless",
-				"Cross-Origin-Opener-Policy": "same-origin",
-			},
-		},
 		build: {
 			target: "esnext",
-		},
-		define: {
-			__COMMIT_HASH__: JSON.stringify(commitHash),
 		},
 	};
 });

@@ -20,11 +20,7 @@
 | `PUB_ENV`                           | `production`                    | Application environment (required for SvelteKit static build) |
 | `PUB_HOSTNAME`                      | `vert.sh`                       | Hostname for analytics tracking |
 | `PUB_PLAUSIBLE_URL`                 | `https://plausible.example.com` | Plausible Analytics URL (leave empty to disable) |
-| `PUB_VERTD_URL`                     | `https://vertd.vert.sh`         | VERT daemon for video conversion |
 | `PUB_DISABLE_ALL_EXTERNAL_REQUESTS` | `false`                         | Set `true` to block all external requests |
-| `PUB_DISABLE_FAILURE_BLOCKS`        | `false`                         | Set `true` to prevent blocking on repeated video conversion failures |
-| `PUB_DONATION_URL`                  | `https://donations.vert.sh`     | Stripe donation URL |
-| `PUB_STRIPE_KEY`                    | ``                              | Stripe public key |
 
 ### 4. Deploy
 

@@ -168,8 +168,7 @@ export class Converter {
 		const normalized = { ...settings };
 		const changes: NormalizedSettings["changes"] = [];
 
-		// only codec values need cross-converter translation, so skip the settings
-		// lookup (which may hit the network for vertd) when there are none set
+		// Skip the settings lookup when there are no codec values to normalize.
 		const hasCodecValue = Object.entries(normalized).some(
 			([key, value]) =>
 				key.toLowerCase().endsWith("codec") &&
@@ -179,7 +178,7 @@ export class Converter {
 		);
 		if (!hasCodecValue) return { settings: normalized, changes };
 
-		let categories: SettingCategories = {};
+		let categories: SettingCategories;
 		try {
 			categories = await this.getAvailableSettings(input);
 		} catch (err) {
@@ -187,8 +186,7 @@ export class Converter {
 			return { settings: normalized, changes };
 		}
 
-		// translate codec values to the canonical name, finding a matching option in the new converter's settings
-		// (e.g. mediabunny's "avc" is vertd's "h264")
+		// Match codec aliases to available settings options.
 		for (const setting of Object.values(categories).flat()) {
 			if (setting.type !== "select" || !setting.options?.length) continue;
 

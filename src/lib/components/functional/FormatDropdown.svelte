@@ -6,29 +6,23 @@
 		transition,
 	} from "#lib/util/animation";
 	import { m } from "#lib/paraglide/messages";
-	import {
-		isMobile,
-		files,
-		dropdownStates,
-		fileSettings,
-	} from "#lib/store/index.svelte";
+	import { effects, isMobile, files } from "#lib/store/index.svelte";
 	import type { Categories } from "#lib/types";
 	import clsx from "clsx";
-	import { ChevronDownIcon, SearchIcon, SettingsIcon } from "@lucide/svelte";
+	import { ChevronDownIcon, SearchIcon } from "@lucide/svelte";
 	import { onMount, tick } from "svelte";
 	import { quintOut } from "svelte/easing";
+	import { fly } from "svelte/transition";
 	import { VertFile } from "#lib/types";
 	import { log } from "#lib/util/logger.svelte";
 	import FancyInput from "./FancyInput.svelte";
 	import Tooltip from "../visual/Tooltip.svelte";
-	import { vertdSizeLimit } from "#lib/sections/settings/vertdSettings.svelte";
-	import { formatBytes } from "#lib/util/file";
+	import { animatedImageFormats } from "#lib/converters/ffmpeg/ffmpeg.codecs";
 	import {
-		animatedImageFormats,
-		getCodecs,
-		isAnimatedMagickFormat,
-	} from "#lib/converters/ffmpeg/ffmpeg.codecs";
-	import { popOverlayLayer, pushOverlayLayer } from "#lib/util/overlay";
+		isTopOverlayLayer,
+		popOverlayLayer,
+		pushOverlayLayer,
+	} from "#lib/util/overlay";
 
 	type Props = {
 		categories: Categories;
@@ -39,7 +33,7 @@
 		dropdownSize?: "default" | "large" | "small";
 		file?: VertFile;
 		allowEmpty?: boolean;
-		forceHideSettings?: boolean;
+		closeOnMobileSelect?: boolean;
 	};
 
 	let {
@@ -51,13 +45,17 @@
 		dropdownSize = "default",
 		file,
 		allowEmpty = false,
-		forceHideSettings = false,
+		closeOnMobileSelect = false,
 	}: Props = $props();
 
-	const animationFramesId = $props.id();
+	const id = $props.id();
+	const animationFramesId = `${id}-frames`;
+	const menuId = `${id}-menu`;
 	let open = $state(false);
 	let dropdown = $state<HTMLDivElement>();
-	let dropdownMenu: HTMLDivElement | undefined = $state();
+	let trigger = $state<HTMLButtonElement>();
+	let searchInput = $state<HTMLInputElement>();
+	const isConversionMenu = $derived(!!file || closeOnMobileSelect);
 	let formatList: HTMLDivElement | undefined = $state();
 	let dropdownPosition = $state<"left" | "center" | "right">("center");
 	let currentCategory = $state<string | null>(null);
@@ -66,13 +64,30 @@
 	// token for this dropdown's entry on the overlay stack (null while closed)
 	let overlayLayer: symbol | null = null;
 
+	const closeDropdown = () => {
+		open = false;
+	};
+
+	const handleEscape = (event: KeyboardEvent) => {
+		if (
+			event.key !== "Escape" ||
+			!overlayLayer ||
+			!isTopOverlayLayer(overlayLayer)
+		)
+			return;
+
+		event.preventDefault();
+		closeDropdown();
+		trigger?.focus({ preventScroll: true });
+	};
+
 	// the overlay stack dismisses this dropdown when a click lands outside of it
 	$effect(() => {
 		if (!open) return;
 
 		const layer = pushOverlayLayer({
 			contains: (target) => !!dropdown?.contains(target),
-			dismiss: () => (open = false),
+			dismiss: closeDropdown,
 		});
 		overlayLayer = layer;
 
@@ -82,107 +97,15 @@
 		};
 	});
 
-	// svelte-ignore state_referenced_locally
-	let imageSequence = $state(
-		file?.conversionSettings?.imageSequence ?? false,
-	);
-	// svelte-ignore state_referenced_locally
-	let imageSequenceFPS = $state(
-		file?.conversionSettings?.imageSequenceFPS ?? 15,
-	);
-	// svelte-ignore state_referenced_locally
-	let imageSequenceTransparency = $state(
-		file?.conversionSettings?.imageSequenceTransparency ?? false,
-	);
-
-	const sequenceFormats = [
-		...animatedImageFormats.map((format) => `.${format}`),
-		".mpo",
-	];
-
-	$effect(() => {
-		if (!file) return;
-		file.conversionSettings.imageSequence = imageSequence;
-		file.conversionSettings.imageSequenceFPS = imageSequenceFPS;
-		file.conversionSettings.imageSequenceTransparency =
-			imageSequenceTransparency;
-		files.syncSequenceConverters(file);
-	});
-
 	const normalize = (str: string) => str.replace(/^\./, "").toLowerCase();
 
-	// returns the reason a format is disabled for the current file/settings, or "" (empty string) if it's usable
-	const getUnavailableReason = (
-		format: string,
-		category = currentCategory,
-	): string => {
+	const getUnavailableReason = (format: string): string => {
 		if (!file) return "";
-
-		// zip + image sequence / per-image mode
-		const isZip = file.isZip();
-		const sequenceMode = isZip && imageSequence;
-		const sourceFormat = isZip
-			? (file.archiveFormats?.[0] ?? file.from)
-			: file.from;
-
-		// image sequences can only output animated formats
-		if (
-			imageSequence &&
-			categories["image"]?.formats.includes(format) &&
-			!sequenceFormats.includes(format)
-		)
-			return m["convert.dropdown.disabled.no_converter"]({
-				from: file.from,
-				to: format,
-			});
-
-		// can't carry audio track
-		if (
-			categories["audio"]?.formats.includes(from ?? "") &&
-			getCodecs(format).audio === "none"
-		)
-			return m["convert.dropdown.disabled.no_converter"]({
-				from: file.from,
-				to: format,
-			});
-
-		// converters that can produce this format for this file
-		const videoBridge =
-			!file.isAnimatedImage &&
-			category === "video" &&
-			isAnimatedMagickFormat(normalize(format));
-		const compatible = file.converters.filter(
-			(converter) =>
-				(!videoBridge || converter.name === "ffmpeg-video") &&
-				!file.unavailableConverters[converter.name] &&
-				converter.isAvailable() &&
-				file.supportsConversion(
-					converter,
-					format,
-					sequenceMode ? undefined : sourceFormat,
-				),
-		);
-
-		const largeFile = compatible.some(
-			(converter) =>
-				converter.name === "vertd" &&
-				converter.isReady() &&
-				file.unavailableConverters[converter.name] ===
-					"vertd-size-limit",
-		);
-		if (largeFile)
-			return m["convert.dropdown.disabled.vertd_size_limit"]({
-				limit: formatBytes($vertdSizeLimit),
-				fileSize: formatBytes(file.size),
-			});
-
-		if (compatible.length === 0)
-			return m["convert.dropdown.disabled.no_converter"]({
-				from: file.from,
-				to: format,
-			});
-
-		return "";
+		if (file.canConvertTo(format)) return "";
+		return m["convert.dropdown.disabled.no_converter"]({
+			from: file.from,
+			to: format,
+		});
 	};
 
 	const isUnavailable = (format: string): boolean =>
@@ -191,11 +114,12 @@
 	const getFormats = (cat: string) => categories[cat]?.formats ?? [];
 
 	const detectCategory = (): string => {
-		if (file?.isAnimatedImage) return "video";
-		if (from) {
+		if (file?.isAnimatedImage) return "image";
+		const sourceFormat = file?.archiveFormats?.[0] ?? from;
+		if (sourceFormat) {
 			// find category containing the input format, if any
 			const match = Object.keys(categories).find((cat) =>
-				categories[cat].formats.includes(from),
+				categories[cat].formats.includes(sourceFormat),
 			);
 			if (match) return match;
 		}
@@ -222,7 +146,7 @@
 	};
 
 	$effect(() => {
-		if (currentCategory) return;
+		if (currentCategory && categories[currentCategory]) return;
 		const detected = detectCategory();
 		log(
 			["dropdown", "init"],
@@ -232,45 +156,14 @@
 		rootCategory = detected;
 	});
 
-	// other available categories based on current category (e.g. converting between video and audio)
 	const availableCategories = $derived.by(() => {
-		if (!rootCategory) return Object.keys(categories);
-		if (file?.isAnimatedImage)
-			return ["image", "video"].filter(
-				(cat) => (categories[cat]?.formats.length ?? 0) > 0,
-			);
-
-		let cats = Object.keys(categories).filter(
+		const root = rootCategory;
+		return Object.keys(categories).filter(
 			(cat) =>
-				cat === rootCategory ||
-				categories[rootCategory!]?.canConvertTo?.includes(cat),
-		);
-
-		if (imageSequence) {
-			// TODO: image sequence -> video on vertd?
-			if (!cats.includes("video")) cats.push("video");
-		} else {
-			// handle special cases
-			if (
-				(from === ".gif" || from === ".webp") &&
-				!cats.includes("video")
-			)
-				cats.push("video");
-			if (from === ".apng") {
-				//cats.push("image"); // -- buggy, magick can't convert from or to apng properly
-				cats = cats.filter((cat) => cat !== "audio");
-			}
-			if (from === ".mpo") {
-				cats = cats.filter((cat) => cat !== "audio");
-			}
-
-			// large videos can't be extracted to audio (browser/device limitations)
-			if (file && file.isLarge() && rootCategory === "video")
-				cats = cats.filter((cat) => cat !== "audio");
-		}
-
-		return cats.filter(
-			(cat) => (categories[cat]?.formats?.length ?? 0) > 0,
+				categories[cat].formats.length > 0 &&
+				(!root ||
+					cat === root ||
+					categories[root]?.canConvertTo?.includes(cat)),
 		);
 	});
 
@@ -360,19 +253,17 @@
 
 	$effect(() => {
 		// scroll automatically when opening dropdown so you don't have to scroll to see entire dropdown lol
-		if (!open || !dropdownMenu) return;
+		if (!open || !formatList) return;
 		scrollView();
 	});
 
 	$effect(() => {
-		// this thing checks if selected format is still valid with the current filters (imageSequence or search query) and falls back if not
-		const allUnfilteredFormats = availableCategories.flatMap((cat) =>
-			getFormats(cat).filter(
-				(format) => !getUnavailableReason(format, cat),
-			),
-		);
+		if (allowEmpty) return;
 
-		if (allowEmpty && !selected) return;
+		// Fall back when the selected format cannot be produced.
+		const allUnfilteredFormats = availableCategories.flatMap((cat) =>
+			getFormats(cat).filter((format) => !isUnavailable(format)),
+		);
 
 		if (!allUnfilteredFormats.includes(selected)) {
 			if (allUnfilteredFormats.length > 0) {
@@ -385,41 +276,12 @@
 
 	const selectOption = (option: string) => {
 		if (isUnavailable(option)) return;
-		const previousTarget = selected;
 		selected = option;
-
-		// save user's selection to dropdownStates for this session
-		if (file) {
-			if (
-				!file.isAnimatedImage &&
-				currentCategory === "video" &&
-				isAnimatedMagickFormat(normalize(option))
-			) {
-				file.conversionSettings.converter = "ffmpeg-video";
-			} else if (
-				!file.isZip() &&
-				file.conversionSettings.converter === "ffmpeg-video" &&
-				((currentCategory === "image" &&
-					isAnimatedMagickFormat(normalize(previousTarget))) ||
-					!file.converters.some(
-						(converter) =>
-							converter.name === "ffmpeg-video" &&
-							file.supportsConversion(
-								converter,
-								option,
-								file.from,
-							),
-					))
-			) {
-				delete file.conversionSettings.converter;
-			}
-			dropdownStates.update((states) => ({
-				...states,
-				[file.name]: option,
-			}));
-		}
-
 		onselect?.(option);
+		if ($isMobile && closeOnMobileSelect) {
+			closeDropdown();
+			trigger?.focus({ preventScroll: true });
+		}
 	};
 
 	const toggleAnimationFrames = (checked: boolean) => {
@@ -494,16 +356,16 @@
 	};
 
 	const clickDropdown = async () => {
-		open = !open;
-		if (!open) return;
+		if (open) {
+			closeDropdown();
+			return;
+		}
+		open = true;
+		if ($isMobile) return;
 
 		updateDropdownPosition();
 
 		await tick();
-
-		const searchInput = dropdownMenu?.querySelector(
-			"#format-search",
-		) as HTMLInputElement | null;
 
 		searchInput?.focus();
 		searchInput?.select();
@@ -551,16 +413,21 @@
 	});
 </script>
 
+<svelte:window onkeydown={handleEscape} />
+
 <div
 	class="relative w-full min-w-fit text-center text-xl font-medium"
 	bind:this={dropdown}
 >
 	<button
+		bind:this={trigger}
 		class={clsx(
-			"relative flex w-full items-center justify-center overflow-hidden rounded-full bg-button px-3 py-3.5 font-display focus:!outline-none",
+			"relative flex w-full items-center justify-center overflow-hidden rounded-full bg-button px-3 py-3.5 font-display text-accent max-md:min-h-11 max-md:py-2 max-md:text-base enabled:hover:bg-panel-highlight disabled:text-disabled aria-expanded:bg-panel-highlight",
 			disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
 		)}
 		onclick={() => clickDropdown()}
+		aria-expanded={open}
+		aria-controls={open ? menuId : undefined}
 		{disabled}
 	>
 		<!-- <p>{selected}</p> -->
@@ -579,11 +446,14 @@
 					}}
 					class="col-start-1 row-start-1 max-w-[4rem] truncate text-center font-body font-medium"
 				>
-					{selected || "N/A"}
+					{selected ||
+						(allowEmpty
+							? m["convert.dropdown.select_format"]()
+							: m["convert.panel.na"]())}
 				</p>
 			{/key}
 			{#if currentCategory}
-				{#each categories[currentCategory].formats as option (option)}
+				{#each getFormats(currentCategory) as option (option)}
 					<p
 						class="pointer-events-none invisible col-start-1 row-start-1 max-w-[2.5rem] truncate"
 					>
@@ -599,267 +469,238 @@
 				: 0}deg); transition: transform {duration}ms {transition};"
 		/>
 	</button>
-	{#if open}
+	{#if open && $isMobile}
 		<div
-			bind:this={dropdownMenu}
+			id={menuId}
+			transition:fly={{
+				y: "100%",
+				opacity: 1,
+				duration:
+					$effects &&
+					!window.matchMedia("(prefers-reduced-motion: reduce)").matches
+						? 250
+						: 0,
+				easing: quintOut,
+			}}
+			class="format-picker-sheet fixed inset-x-0 bottom-0 z-[200] max-h-dvh w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] text-foreground shadow-[0_-4px_24px_rgb(0_0_0_/_0.14)]"
+		>
+			{@render menuContent()}
+		</div>
+	{:else if open}
+		<div
+			id={menuId}
 			transition:fade={{
 				duration,
 				easing: quintOut,
 			}}
 			class={clsx(
-				$isMobile
-					? "fixed inset-x-0 bottom-0 z-[200] w-full overflow-hidden rounded-t-2xl bg-panel-alt shadow-xl shadow-black/25"
-					: "absolute top-full z-50 mt-2 min-w-full overflow-hidden rounded-2xl bg-panel-alt shadow-xl shadow-black/25",
-				!$isMobile && {
+				"absolute top-full z-50 mt-2 min-w-full overflow-hidden rounded-2xl border border-[--border-accent-subtle] bg-panel",
+				{
 					"w-[320%]": dropdownSize === "large",
 					"w-[250%]": dropdownSize === "default",
 					"w-[150%]": dropdownSize === "small",
-				},
-				!$isMobile && {
-					"left-1/2 -translate-x-1/2": dropdownPosition === "center",
+					"left-1/2 -translate-x-1/2":
+						dropdownPosition === "center",
 					"left-0": dropdownPosition === "left",
 					"right-0": dropdownPosition === "right",
 				},
 			)}
 		>
-			<!-- search box -->
-			<div class="w-full p-3">
-				<div class="relative">
-					<input
-						type="text"
-						placeholder={m["convert.dropdown.placeholder"]()}
-						class={clsx(
-							"w-full flex-grow rounded-lg bg-panel !pl-11 !pr-3 text-foreground",
-							filteredData.isFallback &&
-								"cursor-not-allowed opacity-50",
-						)}
-						bind:value={searchQuery}
-						oninput={handleSearch}
-						onkeydown={onEnter}
-						onfocus={() => {}}
-						id="format-search"
-						autocomplete="off"
-						disabled={filteredData.isFallback}
-					/>
-					<span
-						class={clsx(
-							"absolute left-4 top-1/2 flex -translate-y-1/2 items-center",
-							filteredData.isFallback && "opacity-50",
-						)}
-					>
-						<SearchIcon class="h-4 w-4" />
-					</span>
-					{#if searchQuery}
-						<span
-							class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted"
-							style="font-size: 0.7rem;"
-						>
-							{filteredData.formats.length}
-							{filteredData.formats.length === 1
-								? "result"
-								: "results"}
-						</span>
-					{/if}
-				</div>
-			</div>
-			<!-- fallback message -->
-			{#if filteredData.isFallback}
-				<div class="pb-4 text-center text-base text-muted">
-					{m["convert.dropdown.fallback"]()}
-				</div>
-			{/if}
-			<!-- available categories -->
-			<div class="flex items-center justify-between">
-				{#each filteredData.categories as category (category)}
-					<button
-						class={clsx(
-							"hover:text-muted/20 flex-grow border-b-2 pb-2 text-lg capitalize",
-							currentCategory === category
-								? "border-b-accent text-accent"
-								: "border-b-separator text-muted",
-						)}
-						onclick={() => selectCategory(category)}
-					>
-						<!-- eslint-disable-next-line @typescript-eslint/no-explicit-any -->
-						{(m as any)[`convert.dropdown.${category}`]?.()}
-					</button>
-				{/each}
-			</div>
-			<!-- available formats -->
-			<div use:animateHeight>
-				{#key currentCategory}
-					<div
-						class="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto p-2"
-						in:fade={{
-							duration: duration,
-							easing: quintOut,
-						}}
-						out:fade={{
-							duration: duration,
-							easing: quintOut,
-						}}
-						bind:this={formatList}
-					>
-						{#if filteredData.formats.length > 0}
-							{#each filteredData.formats as format (format)}
-								{@const unavailableReason =
-									getUnavailableReason(format)}
-								{#if unavailableReason}
-									<Tooltip text={unavailableReason}>
-										<button
-											data-selected={format === selected}
-											aria-disabled="true"
-											class="w-full cursor-not-allowed rounded-xl p-2 text-center opacity-45"
-											tabindex="0"
-											onclick={(e) => e.preventDefault()}
-											onkeydown={(e) =>
-												e.preventDefault()}
-										>
-											{format}
-										</button>
-									</Tooltip>
-								{:else}
-									<button
-										data-selected={format === selected}
-										class={clsx(
-											"w-full rounded-xl p-2 text-center",
-											format === selected
-												? "bg-accent text-black"
-												: format === from
-													? "bg-separator"
-													: "hover:bg-panel",
-										)}
-										onclick={() => selectOption(format)}
-									>
-										{format}
-									</button>
-								{/if}
-							{/each}
-						{:else}
-							<div class="col-span-3 p-4 text-center text-muted">
-								{searchQuery
-									? m["convert.dropdown.no_results"]()
-									: m["convert.dropdown.no_formats"]()}
-							</div>
-						{/if}
-					</div>
-				{/key}
-			</div>
-			<!-- format options -->
-			{#if file?.canExportAnimationFrames(selected)}
-				<div
-					class="flex items-center gap-2 border-t border-separator p-2"
-				>
-					<FancyInput
-						type="checkbox"
-						checked={file.exportsAnimationFrames(selected)}
-						id={animationFramesId}
-						disabled={file.isConverting ||
-							!animatedImageFormats.includes(normalize(selected))}
-						onchange={(event: Event) =>
-							toggleAnimationFrames(
-								(event.currentTarget as HTMLInputElement)
-									.checked,
-							)}
-					/>
-					<label for={animationFramesId} class="text-sm">
-						{m["convert.image_sequence.individual_frames"]()}
-					</label>
-				</div>
-			{/if}
-			{#if file?.name.toLowerCase().endsWith(".zip")}
-				<div
-					class="flex flex-col gap-2 border-t border-separator p-2 text-base"
-				>
-					<button
-						class="w-full rounded-lg bg-accent p-2 text-center text-black"
-						onclick={() => extract()}
-					>
-						{m["convert.archive_file.extract"]()}
-					</button>
-					{#if file.sequenceKind !== "dash"}
-						<!-- FIXME this is terrible -->
-						<div class="flex flex-col flex-wrap gap-1">
-							<!-- first row -->
-							<div class="flex items-center gap-3">
-								<div
-									class="flex h-full min-w-0 flex-1 items-center gap-2"
-								>
-									<FancyInput
-										type="checkbox"
-										bind:checked={imageSequence}
-									/>
-									<label
-										for="extract-sequence"
-										class="text-sm"
-									>
-										{m[
-											"convert.image_sequence.image_sequence"
-										]()}
-									</label>
-								</div>
-								<div class="w-[80px] shrink-0">
-									<FancyInput
-										thin
-										inputClass="!h-9 !text-xs"
-										type="number"
-										extension="FPS"
-										placeholder="15"
-										bind:value={imageSequenceFPS}
-										disabled={!imageSequence}
-									/>
-								</div>
-							</div>
-
-							<!-- second row -->
-							<div class="flex items-center gap-3">
-								<div
-									class="flex h-full min-w-0 flex-1 items-center gap-2"
-								>
-									<FancyInput
-										type="checkbox"
-										bind:checked={imageSequenceTransparency}
-										disabled={!imageSequence}
-									/>
-									<label
-										for="extract-sequence"
-										class="text-sm"
-									>
-										{m[
-											"convert.image_sequence.transparency"
-										]()}
-									</label>
-								</div>
-								<!-- second thing -->
-							</div>
-						</div>
-					{/if}
-					{#if file.sequenceKind === "frameSequence" && imageSequence && !forceHideSettings}
-						<div class="flex flex-col border-t border-separator">
-							<button
-								class="mt-2 flex w-full justify-center gap-3 rounded-lg bg-accent p-2.5 text-center text-black"
-								onclick={() => ($fileSettings = file)}
-							>
-								<SettingsIcon size="24" />
-								{m["convert.settings.settings"]()}
-							</button>
-						</div>
-					{/if}
-				</div>
-			{:else if file && !forceHideSettings}
-				<div class="border-t border-separator p-2 text-base">
-					<button
-						class="flex w-full justify-center gap-3 rounded-lg bg-accent p-2.5 text-center text-black"
-						onclick={() => {
-							if (file) $fileSettings = file;
-							else $fileSettings = undefined; // all files
-						}}
-					>
-						<SettingsIcon size="24" />
-						{m["convert.settings.settings"]()}
-					</button>
-				</div>
-			{/if}
+			{@render menuContent()}
 		</div>
 	{/if}
 </div>
+
+{#snippet menuContent()}
+	<div class:conversion-format-menu={isConversionMenu}>
+		<!-- search box -->
+		<div class="w-full p-3">
+			<div class="relative">
+				<input
+					type="text"
+					bind:this={searchInput}
+					aria-label={m["convert.dropdown.placeholder"]()}
+					placeholder={m["convert.dropdown.placeholder"]()}
+					class={clsx(
+						"format-search w-full flex-grow rounded-lg bg-panel !pl-11 text-foreground",
+						searchQuery ? "!pr-24" : "!pr-3",
+						filteredData.isFallback &&
+							"cursor-not-allowed opacity-50",
+					)}
+					bind:value={searchQuery}
+					oninput={handleSearch}
+					onkeydown={onEnter}
+					autocomplete="off"
+					disabled={filteredData.isFallback}
+				/>
+				<span
+					class={clsx(
+						"search-detail pointer-events-none absolute left-4 top-1/2 flex -translate-y-1/2 items-center",
+						filteredData.isFallback && "opacity-50",
+					)}
+				>
+					<SearchIcon class="h-4 w-4" />
+				</span>
+				{#if searchQuery}
+					<span
+						class="search-detail pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted"
+						style="font-size: 0.7rem;"
+					>
+						{m["convert.dropdown.result_count"]({
+							count: filteredData.formats.length,
+						})}
+					</span>
+				{/if}
+			</div>
+		</div>
+		<!-- fallback message -->
+		{#if filteredData.isFallback}
+			<div class="pb-4 text-center text-base text-muted">
+				{m["convert.dropdown.fallback"]()}
+			</div>
+		{/if}
+		<!-- available categories -->
+		<div class="format-categories flex items-center justify-between">
+			{#each filteredData.categories as category (category)}
+				<button
+					class={clsx(
+						"hover:text-muted/20 flex-grow border-b-2 pb-2 text-lg capitalize",
+						currentCategory === category
+							? "border-b-accent text-accent"
+							: "border-b-separator text-muted",
+					)}
+					aria-pressed={currentCategory === category}
+					onclick={() => selectCategory(category)}
+				>
+					<!-- eslint-disable-next-line @typescript-eslint/no-explicit-any -->
+					{(m as any)[`convert.dropdown.${category}`]?.()}
+				</button>
+			{/each}
+		</div>
+		<!-- available formats -->
+		<div use:animateHeight>
+			{#key currentCategory}
+				<div
+					class="format-results grid max-h-80 grid-cols-3 gap-2 overflow-y-auto p-2"
+					in:fade={{
+						duration: duration,
+						easing: quintOut,
+					}}
+					out:fade={{
+						duration: duration,
+						easing: quintOut,
+					}}
+					bind:this={formatList}
+				>
+					{#if filteredData.formats.length > 0}
+						{#each filteredData.formats as format (format)}
+							{@const unavailableReason =
+								getUnavailableReason(format)}
+							{#if unavailableReason}
+								<Tooltip text={unavailableReason}>
+									<button
+										data-selected={format === selected}
+										aria-disabled="true"
+									class="w-full cursor-not-allowed rounded-xl p-2 text-center text-disabled opacity-45"
+										tabindex="0"
+										onclick={(e) => e.preventDefault()}
+										onkeydown={(e) => e.preventDefault()}
+									>
+										{format}
+									</button>
+								</Tooltip>
+							{:else}
+								<button
+									data-selected={format === selected}
+									class={clsx(
+										"w-full rounded-xl p-2 text-center",
+										format === selected
+											? "bg-panel-highlight text-accent"
+											: format === from
+										? "bg-button text-accent"
+												: "hover:bg-button",
+									)}
+									onclick={() => selectOption(format)}
+								>
+									{format}
+								</button>
+							{/if}
+						{/each}
+					{:else}
+						<div class="col-span-3 p-4 text-center text-muted">
+							{searchQuery
+								? m["convert.dropdown.no_results"]()
+								: m["convert.dropdown.no_formats"]()}
+						</div>
+					{/if}
+				</div>
+			{/key}
+		</div>
+		<!-- format options -->
+		{#if file?.canExportAnimationFrames(selected)}
+			<div
+				class="format-options flex items-center gap-2 border-t border-separator p-2"
+			>
+				<FancyInput
+					type="checkbox"
+					checked={file.exportsAnimationFrames(selected)}
+					id={animationFramesId}
+					disabled={file.isConverting ||
+						!animatedImageFormats.includes(normalize(selected))}
+					onchange={(event: Event) =>
+						toggleAnimationFrames(
+							(event.currentTarget as HTMLInputElement).checked,
+						)}
+				/>
+				<label for={animationFramesId} class="text-sm">
+					{m["convert.image_sequence.individual_frames"]()}
+				</label>
+			</div>
+		{/if}
+		{#if file?.isZip()}
+			<div
+				class="format-options flex flex-col gap-2 border-t border-separator p-2 text-base"
+			>
+				<button
+				class="w-full rounded-lg bg-accent p-2 text-center text-on-accent"
+					onclick={() => extract()}
+				>
+					{m["convert.archive_file.extract"]()}
+				</button>
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
+<style>
+	.conversion-format-menu .format-search {
+		border: 1px solid var(--border-accent-control);
+		color: var(--fg-accent);
+	}
+
+	.conversion-format-menu .format-search:focus {
+		border-color: var(--focus-ring);
+		outline: none;
+	}
+
+	.conversion-format-menu .search-detail {
+		color: var(--fg-accent);
+	}
+
+	.conversion-format-menu .format-categories button,
+	.conversion-format-menu .format-options {
+		border-color: var(--border-accent-subtle);
+	}
+
+	.conversion-format-menu .format-categories button {
+		border-bottom-width: 1px;
+	}
+
+	.conversion-format-menu .format-categories button[aria-pressed="true"] {
+		border-color: var(--focus-ring);
+	}
+
+	.conversion-format-menu .format-results {
+		scrollbar-color: var(--border-accent-control) var(--bg-button);
+	}
+</style>

@@ -1,6 +1,4 @@
 import FallbackToast from "#lib/components/functional/popups/FallbackToast.svelte";
-import ServerUploadWarning from "#lib/components/functional/popups/ServerUploadWarning.svelte";
-import SlowConversionToast from "#lib/components/functional/popups/SlowConversionToast.svelte";
 import { byNative, categories, converters } from "#lib/converters";
 import type { Converter } from "#lib/converters/converter.svelte";
 import { formatDuration } from "#lib/converters/converter.svelte";
@@ -8,9 +6,8 @@ import {
 	animatedImageFormats,
 	isAnimatedMagickFormat,
 } from "#lib/converters/ffmpeg/ffmpeg.codecs";
-import { processAnimation } from "#lib/converters/ffmpeg/video/magick.animated";
+import { processAnimation } from "#lib/converters/ffmpeg/image/magick.animated";
 import { m } from "#lib/paraglide/messages";
-import { addDialog } from "#lib/store/DialogProvider";
 import { MAX_ARRAY_BUFFER_SIZE } from "#lib/store/index.svelte";
 import { conversionConcurrency } from "#lib/util/consts";
 import { formatError } from "#lib/util/error";
@@ -30,80 +27,6 @@ import type {
 
 const LARGE_FILE = 2 * 1024 * 1024 * 1024; // 2GB
 const FILE_TYPE_HEADER_SIZE = 4100;
-
-type ServerWarningRequest = {
-	filename: string;
-	resolve: (shouldProceed: boolean) => void;
-};
-
-const serverWarningQueue: ServerWarningRequest[] = [];
-let serverWarningActive = false;
-
-const processServerWarningQueue = () => {
-	if (serverWarningActive) return;
-
-	if (localStorage.getItem("acceptedExternalWarning") === "true") {
-		while (serverWarningQueue.length)
-			serverWarningQueue.shift()?.resolve(true);
-		return;
-	}
-
-	const request = serverWarningQueue.shift();
-	if (!request) return;
-
-	serverWarningActive = true;
-	let resolved = false;
-
-	const finish = (shouldProceed: boolean, dontShowAgain = false) => {
-		if (resolved) return;
-		resolved = true;
-		serverWarningActive = false;
-
-		if (dontShowAgain) {
-			localStorage.setItem("acceptedExternalWarning", "true");
-			log(
-				["file", "warning"],
-				`external upload warning preference saved: ${localStorage.getItem("acceptedExternalWarning")}`,
-			);
-		}
-		request.resolve(shouldProceed);
-
-		if (dontShowAgain) {
-			while (serverWarningQueue.length)
-				serverWarningQueue.shift()?.resolve(true);
-		}
-
-		queueMicrotask(processServerWarningQueue);
-	};
-
-	let dontShowAgain = true;
-	const additional = {
-		filename: request.filename,
-		onDontShowAgainChange: (value: boolean) => {
-			dontShowAgain = value;
-		},
-	};
-
-	addDialog(
-		m["convert.external_warning.title"](),
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		ServerUploadWarning as any,
-		[
-			{
-				text: m["convert.external_warning.no"](),
-				action: () => finish(false),
-			},
-			{
-				text: m["convert.external_warning.yes"](),
-				action: () => finish(true, dontShowAgain),
-			},
-		],
-		"warning",
-		additional,
-	);
-};
-
-export type UnavailableReasons = "vertd-size-limit" | "other-reason"; // find more stuff to add
 
 export class VertFile {
 	public id: string = Math.random().toString(36).slice(2, 8);
@@ -126,16 +49,10 @@ export class VertFile {
 	public processing = $state(false);
 	public cancelled = $state(false);
 	public failed = $state(false);
-	public unavailableConverters = $state<Record<string, UnavailableReasons>>(
-		{},
-	);
-	public vertdSizeWarningShown = false;
 
 	public converters: Converter[] = [];
 	public archiveFormats?: string[];
-	public sequenceKind = $state<"frameSequence" | "dash" | undefined>();
 	private fallbackToastId: number | null = null;
-	private slowConversionToastId: number | null = null;
 	private attemptedConverters = new SvelteSet<string>();
 	private retryingFallback = false;
 	private converting = $state(false);
@@ -143,7 +60,6 @@ export class VertFile {
 	public get isConverting(): boolean {
 		return this.converting;
 	}
-	private postDownload: (() => Promise<void>) | null = null;
 	private disposal: Promise<void> | null = null;
 	private disposed = false;
 	private activeConverterName: string | null = null;
@@ -177,28 +93,13 @@ export class VertFile {
 		);
 	}
 
-	public setPostDownload(cleanup: (() => Promise<void>) | null) {
-		// Legacy name: cleanup runs on disposal, not download; OPFS backs repeated reads.
-		this.postDownload = cleanup;
-	}
-
 	public dispose(): Promise<void> {
 		this.disposed = true;
 		return (this.disposal ??= (async () => {
 			await this.result?.dispose();
 			this.result = null;
-			try {
-				await this.postDownload?.();
-				this.postDownload = null;
-			} catch (err) {
-				log(
-					["file", "cleanup"],
-					`resource cleanup failed for ${this.name}: ${err}`,
-				);
-			} finally {
-				if (this.blobUrl) URL.revokeObjectURL(this.blobUrl);
-				this.blobUrl = undefined;
-			}
+			if (this.blobUrl) URL.revokeObjectURL(this.blobUrl);
+			this.blobUrl = undefined;
 		})());
 	}
 
@@ -213,17 +114,10 @@ export class VertFile {
 		return converterInstance.getAvailableSettings(input);
 	}
 
-	public findConverters(
-		supportedFormats: string[] = [this.from],
-		unavailableConverters: Record<string, UnavailableReasons> = {},
-	) {
+	public findConverters(supportedFormats: string[] = [this.from]) {
 		return this.converters
 			.filter((converter) => {
-				if (
-					unavailableConverters[converter.name] ||
-					!converter.isAvailable()
-				)
-					return false;
+				if (!converter.isAvailable()) return false;
 				if (
 					supportedFormats.length > 1 &&
 					supportedFormats.includes(this.from) &&
@@ -254,17 +148,6 @@ export class VertFile {
 			});
 	}
 
-	private fallbackCandidates(): Converter[] {
-		if (!this.isZip()) return this.findConverters([this.from, this.to]);
-
-		// for .zip media sequences
-		return this.converters.filter((c) => {
-			if (this.unavailableConverters[c.name] || !c.isAvailable())
-				return false;
-			return c.name === "ffmpeg-video" || c.name === "vertd";
-		});
-	}
-
 	public supportsConversion(
 		converter: Converter,
 		to: string,
@@ -273,8 +156,10 @@ export class VertFile {
 		if (this.isAnimatedImage) {
 			const engine = this.exportsAnimationFrames(to)
 				? "imagemagick"
-				: "ffmpeg-video";
+				: "ffmpeg-image";
 			if (converter.name !== engine) return false;
+		} else if (converter.name === "ffmpeg-image") {
+			return false;
 		}
 
 		const target = converter.supportedFormats.find(
@@ -291,31 +176,19 @@ export class VertFile {
 	public hasAvailableConverter(from: string, to: string): boolean {
 		return this.converters.some(
 			(converter) =>
-				!this.unavailableConverters[converter.name] &&
 				converter.isAvailable() &&
 				this.supportsConversion(converter, to, from),
 		);
 	}
 
-	public isLarge(): boolean {
-		return this.file.size > MAX_ARRAY_BUFFER_SIZE;
+	public canConvertTo(to: string): boolean {
+		return (this.archiveFormats ?? [this.from]).every((from) =>
+			this.hasAvailableConverter(from, to),
+		);
 	}
 
-	public supportsStreaming(): boolean {
-		// vertd supports server-side streaming; mediabunny can stream to OPFS if available
-		const opfsSupported =
-			typeof navigator !== "undefined" &&
-			"storage" in navigator &&
-			typeof navigator.storage.getDirectory === "function";
-
-		const availableConverters = this.isZip()
-			? this.converters
-			: this.findConverters();
-		return availableConverters.some(
-			(converter) =>
-				converter.name === "vertd" ||
-				(converter.name === "mediabunny" && opfsSupported),
-		);
+	public isLarge(): boolean {
+		return this.file.size > MAX_ARRAY_BUFFER_SIZE;
 	}
 
 	public checkFileType(): Promise<void> {
@@ -352,7 +225,7 @@ export class VertFile {
 			this.converters = converters.filter(
 				({ name, supportedFormats }) =>
 					(!this.isAnimatedImage ||
-						name === "ffmpeg-video" ||
+						name === "ffmpeg-image" ||
 						name === "imagemagick") &&
 					supportedFormats.some(
 						(info) => info.name === this.from && info.fromSupported,
@@ -388,7 +261,7 @@ export class VertFile {
 	// first target format (in category order) this file can actually convert to
 	private defaultTargetFormat(): string {
 		const category = this.isAnimatedImage
-			? "video"
+			? "image"
 			: Object.keys(categories).find((name) =>
 					categories[name].formats.includes(this.from),
 				);
@@ -401,11 +274,6 @@ export class VertFile {
 	}
 
 	private async detectFileType() {
-		const detectionEnabled =
-			readSettings<{ fileTypeDetection?: boolean }>().fileTypeDetection ??
-			true;
-		if (!detectionEnabled) return;
-
 		try {
 			this.fileType = await fileTypeFromBuffer(
 				await this.file.slice(0, FILE_TYPE_HEADER_SIZE).arrayBuffer(),
@@ -434,12 +302,7 @@ export class VertFile {
 				jfif: "jpeg",
 				jpe: "jpeg",
 				tif: "tiff",
-				ogx: "ogv",
-				wmv: "asf",
 				wma: "asf",
-				mpg: "mpeg",
-				mpe: "mpeg",
-				mpv: "mpeg",
 				midi: "mid",
 				aif: "aiff",
 			};
@@ -509,62 +372,17 @@ export class VertFile {
 			);
 			if (!this.converters.length) throw new Error("No converters found");
 
-			let converter: Converter | undefined;
-			const isDash = this.sequenceKind === "dash";
-			const isImageSequence =
-				this.isZip() &&
-				(this.conversionSettings.imageSequence || isDash);
-
-			if (isImageSequence) {
-				const supported = (c: Converter) =>
-					!this.to ||
-					this.to === ".zip" ||
-					c.supportedFormats.some(
-						(f) => f.name === this.to && f.toSupported,
-					);
-				const candidates = this.converters.filter(
-					(c) =>
-						(c.name === "ffmpeg-video" || c.name === "vertd") &&
-						!this.unavailableConverters[c.name] &&
-						c.isAvailable() &&
-						supported(c),
-				);
-
-				// dash + large files go to the server, everything else prefers local ffmpeg
-				const preference = isDash
-					? ["vertd"]
-					: this.isLarge()
-						? ["vertd", "ffmpeg-video"]
-						: ["ffmpeg-video", "vertd"];
-				const chosen = this.conversionSettings.converter;
-				const order =
-					chosen && candidates.some((c) => c.name === chosen)
-						? [chosen, ...preference.filter((n) => n !== chosen)]
-						: preference;
-				const selected = order
-					.map((name) => candidates.find((c) => c.name === name))
-					.find((c) => c && !this.attemptedConverters.has(c.name));
-
-				if (selected) converter = selected;
-			} else if (this.isAnimatedImage) {
-				[converter] = this.findConverters(
-					[this.from, this.to],
-					this.unavailableConverters,
-				);
-			} else {
-				converter =
-					this.converters.find(
-						(c) => c.name === this.conversionSettings.converter,
-					) ?? this.findConverters([this.from, this.to])[0];
-			}
+			const compatible = this.isZip()
+				? this.converters.filter((candidate) => candidate.isAvailable())
+				: this.findConverters([this.from, this.to]);
+			const converter =
+				compatible.find(
+					(candidate) =>
+						candidate.name === this.conversionSettings.converter,
+				) ?? compatible[0];
 
 			if (!converter) throw new Error("No converter found");
-
-			const canProceed = await this.confirmServerWarning(converter);
-			if (!canProceed || this.cancelled || this.disposed) {
-				this.cancelled = true;
-				return;
-			}
+			if (this.cancelled || this.disposed) return;
 			this.attemptedConverters.add(converter.name);
 			this.activeConverterName = converter.name;
 
@@ -609,18 +427,14 @@ export class VertFile {
 			this.cancelled = false;
 			// for zips: extract > convert each > re-zip
 			// else convert normally
-			res =
-				this.isZip() && !isImageSequence
-					? await this.convertZip(
-							converter,
-							normalizedSettings.settings,
-						)
-					: await converter.convert(
-							this,
-							this.to,
-							normalizedSettings.settings,
-							...args,
-						);
+			res = this.isZip()
+				? await this.convertZip(converter, normalizedSettings.settings)
+				: await converter.convert(
+						this,
+						this.to,
+						normalizedSettings.settings,
+						...args,
+					);
 			if (this.disposed || this.cancelled) {
 				await res.dispose();
 				return;
@@ -634,16 +448,14 @@ export class VertFile {
 				ToastManager.remove(this.fallbackToastId);
 				this.fallbackToastId = null;
 			}
-			if (this.slowConversionToastId !== null) {
-				ToastManager.remove(this.slowConversionToastId);
-				this.slowConversionToastId = null;
-			}
 		} catch (err) {
 			if (this.disposed) return;
 			this.failed = !this.cancelled;
 			if (!this.cancelled) this.toastErr(err);
 
-			const compatibleConverters = this.fallbackCandidates();
+			const compatibleConverters = this.isZip()
+				? []
+				: this.findConverters([this.from, this.to]);
 			const nextConverter = compatibleConverters.find(
 				(c) => !this.attemptedConverters.has(c.name),
 			);
@@ -707,17 +519,6 @@ export class VertFile {
 			this.activeConverterName = null;
 		}
 		return res;
-	}
-
-	private async confirmServerWarning(converter: Converter): Promise<boolean> {
-		if (converter.name !== "vertd") return true;
-		if (localStorage.getItem("acceptedExternalWarning") === "true")
-			return Promise.resolve(true);
-
-		return new Promise((resolve) => {
-			serverWarningQueue.push({ filename: this.file.name, resolve });
-			processServerWarningQueue();
-		});
 	}
 
 	private async convertZip(
@@ -865,58 +666,12 @@ export class VertFile {
 		}
 	}
 
-	public slowConversionOffer(reason: "device" | "timeout") {
-		if (
-			!this.processing ||
-			this.activeConverterName !== "mediabunny" ||
-			this.slowConversionToastId !== null
-		)
-			return;
-
-		const serverConverter = this.findConverters([this.from, this.to]).find(
-			(converter) => converter.name === "vertd",
-		);
-		if (!serverConverter) return;
-
-		const removeToast = () => {
-			if (this.slowConversionToastId !== null)
-				ToastManager.remove(this.slowConversionToastId);
-			this.slowConversionToastId = null;
-		};
-
-		this.slowConversionToastId = ToastManager.add({
-			type: "warning",
-			disappearing: false,
-			message: SlowConversionToast,
-			additional: {
-				filename: this.file.name,
-				converter: serverConverter.name,
-				reason,
-				onContinue: removeToast,
-				onSwitch: async () => {
-					removeToast();
-					await this.cancel();
-					this.conversionSettings = {
-						...this.conversionSettings,
-						converter: serverConverter.name,
-					};
-					this.retryingFallback = true;
-					try {
-						await this.convert();
-					} finally {
-						this.retryingFallback = false;
-					}
-				},
-			},
-		});
-	}
-
 	public async cancel() {
 		if (!this.processing && !this.converting) return;
 		this.cancelled = true;
 		if (!this.processing) return;
 		const selectedConverter = this.conversionSettings.converter;
-		const converterName = selectedConverter || this.activeConverterName;
+		const converterName = this.activeConverterName || selectedConverter;
 		const converter = this.converters.find((c) => c.name === converterName);
 		try {
 			if (!converter) return;
@@ -937,7 +692,7 @@ export class VertFile {
 		};
 
 		const castedErr = err as Error | string | ToastMsg;
-		let toastMsg: string | ToastMsg = "";
+		let toastMsg: string | ToastMsg;
 		if (typeof castedErr === "string") {
 			toastMsg = castedErr;
 		} else if (castedErr instanceof Error) {

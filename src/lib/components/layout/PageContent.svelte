@@ -25,7 +25,7 @@
 			}}
 		>
 			<div
-				class="flex h-full flex-col pb-32"
+				class="flex h-full flex-col pb-6 md:pb-12"
 				in:fade={{
 					duration,
 					easing: quintOut,

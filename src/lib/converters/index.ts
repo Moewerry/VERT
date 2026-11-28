@@ -1,39 +1,26 @@
 import type { Categories } from "#lib/types";
-import { DISABLE_ALL_EXTERNAL_REQUESTS } from "#lib/util/consts";
 import type { Converter, WorkerStatus } from "./converter.svelte";
 import { FFmpegConverter } from "./ffmpeg/audio/ffmpeg.audio.svelte";
-import { FFmpegVideoConverter } from "./ffmpeg/video/ffmpeg.video.svelte";
+import { FFmpegImageConverter } from "./ffmpeg/image/ffmpeg.image.svelte";
 import { MagickConverter } from "./magick/magick.svelte";
-import { MediabunnyConverter } from "./mediabunny/mediabunny.svelte";
 import { PandocConverter } from "./pandoc/pandoc.svelte";
 import { SpessaSynthConverter } from "./spessasynth/spessasynth.svelte";
 import { VectorizerConverter } from "./vectorizer/vectorizer.svelte";
-import { VertdConverter } from "./vertd/vertd.svelte";
 import { VipsConverter } from "./vips/vips.svelte";
 
-// TODO: change this to include category with initialization to replace converterCategories and maybe categories as well
-const getConverters = (): Converter[] => {
-	const converters: Converter[] = [
-		new MagickConverter(),
-		new VipsConverter(),
-		new VectorizerConverter(),
-		new FFmpegConverter(),
-		new SpessaSynthConverter("midi"),
-		new SpessaSynthConverter("soundfont"),
-		new PandocConverter(),
-		new MediabunnyConverter(),
-		new FFmpegVideoConverter(),
-	];
+export const converters: Converter[] = [
+	new MagickConverter(),
+	new VipsConverter(),
+	new VectorizerConverter(),
+	new FFmpegImageConverter(),
+	new FFmpegConverter(),
+	new SpessaSynthConverter("midi"),
+	new SpessaSynthConverter("soundfont"),
+	new PandocConverter(),
+];
 
-	if (!DISABLE_ALL_EXTERNAL_REQUESTS) converters.push(new VertdConverter());
-
-	return converters;
-};
-
-export const converters = getConverters();
 export const converterCategories = {
-	image: ["libvips", "imagemagick", "vectorizer"],
-	video: ["mediabunny", "vertd", "ffmpeg-video"],
+	image: ["libvips", "imagemagick", "vectorizer", "ffmpeg-image"],
 	audio: ["ffmpeg", "spessasynth-midi", "spessasynth-soundfont"],
 	doc: ["pandoc"],
 };
@@ -58,8 +45,7 @@ export function getConverterByFormat(format: string) {
 
 export const categories: Categories = {
 	image: { formats: [""], canConvertTo: [] },
-	video: { formats: [""], canConvertTo: ["audio"] },
-	audio: { formats: [""], canConvertTo: ["video"] },
+	audio: { formats: [""], canConvertTo: [] },
 	doc: { formats: [""], canConvertTo: [] },
 };
 
@@ -67,17 +53,6 @@ categories.audio.formats = [
 	...new Set(
 		converters
 			.filter((c) => converterCategories.audio.includes(c.name))
-			.flatMap((c) =>
-				c.supportedFormats
-					.filter((f) => f.toSupported && f.isNative)
-					.map((f) => f.name),
-			),
-	),
-];
-categories.video.formats = [
-	...new Set(
-		converters
-			.filter((c) => converterCategories.video.includes(c.name))
 			.flatMap((c) =>
 				c.supportedFormats
 					.filter((f) => f.toSupported && f.isNative)

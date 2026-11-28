@@ -1,7 +1,7 @@
 import type {
 	AnimationFrame,
 	AnimationRequest,
-} from "#lib/converters/ffmpeg/video/magick.animated.ts";
+} from "#lib/converters/ffmpeg/image/magick.animated.ts";
 import {
 	initializeImageMagick,
 	MagickFormat,

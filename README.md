@@ -7,29 +7,19 @@ VERT is a file conversion utility that uses WebAssembly to convert files on your
 
 VERT is built in Svelte and TypeScript.
 
-## Screenshots
-
-|                     Upload page                      |                     Conversion page                      |
-| :--------------------------------------------------: | :------------------------------------------------------: |
-| ![VERT upload page](docs/images/screenshot-home.png) | ![VERT convert page](docs/images/screenshot-convert.png) |
-
 ## Features
 
-- Convert files directly on your device using WebAssembly\*
-- No file or file size limits
-- Convert images, audio, documents, and video\*
+- Convert files directly on your device using WebAssembly
+- Convert images, audio, and documents
 - Supports over **250+** file formats
 - Conversion settings
 - User-friendly interface built with Svelte
-
-<sup>\* Local video conversion in-browser is supported, but some conversion may require server-side processing. Server video conversion is available with our official instance, but the [daemon](https://github.com/VERT-sh/vertd) is easily self-hostable to maintain privacy and fully local functionality.</sup>
 
 ## Documentation
 
 - [FAQ](./docs/FAQ.md)
 - [Getting Started](./docs/GETTING_STARTED.md)
 - [Using Docker](./docs/DOCKER.md)
-- [Video Conversion](./docs/VIDEO_CONVERSION.md)
 
 ## Contributing
 

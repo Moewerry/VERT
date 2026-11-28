@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { UploadIcon } from "@lucide/svelte";
-	import Panel from "../visual/Panel.svelte";
 	import clsx from "clsx";
 	import { onMount } from "svelte";
-	import { effects, files } from "#lib/store/index.svelte";
+	import { dropping, effects, files } from "#lib/store/index.svelte";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { m } from "#lib/paraglide/messages";
@@ -60,24 +59,41 @@
 <button
 	onclick={uploadFiles}
 	bind:this={uploaderButton}
+	class:drag-active={$dropping}
 	class={clsx(
-		"duration-200 hover:scale-105 active:scale-100",
+		"inset-frame flex flex-col items-center justify-center rounded-2.5xl bg-[--bg-upload] px-4 duration-200 hover:scale-[1.01] active:scale-100",
 		!$effects && "!scale-100",
 		classList,
 	)}
 >
-	<Panel
-		class="pointer-events-none flex h-full w-full flex-col items-center justify-center"
+	<span
+		class="upload-icon flex h-12 w-12 items-center justify-center rounded-xl bg-accent p-3 text-on-accent md:h-16 md:w-16 md:rounded-2xl md:p-4"
 	>
-		<div
-			class="flex h-16 w-16 items-center justify-center rounded-full bg-accent p-4"
-		>
-			<UploadIcon class="h-full w-full text-on-accent" />
-		</div>
-		<h2 class="mt-4 text-center text-2xl font-semibold">
-			{m["upload.uploader.text"]({
-				action: m["upload.uploader.convert"](),
-			})}
-		</h2>
-	</Panel>
+		<UploadIcon class="h-full w-full" />
+	</span>
+	<span
+		class="mt-3 text-center font-display text-lg font-semibold md:mt-4 md:text-2xl"
+	>
+		{m["upload.uploader.text"]({
+			action: m["upload.uploader.convert"](),
+		})}
+	</span>
 </button>
+
+<style>
+	button {
+		--frame-border-width: 2px;
+		--frame-border-style: dashed;
+	}
+
+	button:hover,
+	button:focus-visible,
+	button.drag-active {
+		--frame-border-color: var(--accent-alt);
+	}
+
+	button:hover .upload-icon,
+	button:focus-visible .upload-icon {
+		background-color: var(--accent-alt);
+	}
+</style>
