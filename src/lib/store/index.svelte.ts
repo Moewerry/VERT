@@ -24,6 +24,7 @@ class Files {
 	public files = $state<VertFile[]>([]);
 	public queueRunning = $state(false);
 	public stopping = $state(false);
+	public downloadingAll = $state(false);
 	private queue: {
 		queue: PQueue;
 		stopped: boolean;
@@ -63,10 +64,10 @@ class Files {
 
 	private cannotProcess(file: VertFile): boolean {
 		if (file.isLarge() || file.converters.length === 0) return true;
-		if (file.to && file.canConvertTo(file.to)) return false;
+		if (file.to && file.canConvertTo(file.to, true)) return false;
 
 		return !Object.values(categories).some(({ formats }) =>
-			formats.some((format) => file.canConvertTo(format)),
+			formats.some((format) => file.canConvertTo(format, true)),
 		);
 	}
 
@@ -115,7 +116,8 @@ class Files {
 	private getDefaultTargetFormat(file: VertFile, formats: string[]): string {
 		return (
 			formats.find(
-				(format) => format !== file.from && file.canConvertTo(format),
+				(format) =>
+					format !== file.from && file.canConvertTo(format, true),
 			) ?? ""
 		);
 	}
@@ -351,7 +353,7 @@ class Files {
 		input.to =
 			explicitTarget &&
 			explicitTarget !== format &&
-			input.canConvertTo(explicitTarget)
+			input.canConvertTo(explicitTarget, true)
 				? explicitTarget
 				: this.getDefaultTargetFormat(input, candidates);
 		this.files.push(input);
@@ -482,8 +484,23 @@ class Files {
 
 	public async downloadAll() {
 		const completed = this.files.filter((file) => file.result);
-		if (completed.length === 0) return;
+		if (this.downloadingAll || completed.length === 0) return;
 
+		this.downloadingAll = true;
+		try {
+			await this.saveArchive(completed);
+		} catch (err) {
+			error(["files", "download"], formatError(err));
+			ToastManager.add({
+				type: "error",
+				message: m["convert.errors.download_failed"](),
+			});
+		} finally {
+			this.downloadingAll = false;
+		}
+	}
+
+	private async saveArchive(completed: VertFile[]) {
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		const dlFiles: any[] = [];
 		const filenames: string[] = [];
@@ -555,7 +572,7 @@ class Files {
 		a.href = url;
 		a.download = `${formatFilename(filenameFormat, "Multi")}.zip`;
 		a.click();
-		URL.revokeObjectURL(url);
+		setTimeout(() => URL.revokeObjectURL(url), 30_000);
 		a.remove();
 	}
 }

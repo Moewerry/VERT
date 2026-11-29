@@ -7,6 +7,8 @@ WORKDIR /app
 
 ARG NPM_REGISTRY=https://mirrors.huaweicloud.com/repository/npm
 
+ENV DO_NOT_TRACK=1
+
 COPY package.json bun.lock ./
 
 # Registry overrides must also cover the Vectorizer WASM tarball in the manifest and lockfile.
@@ -25,7 +27,8 @@ ENV PUB_HOSTNAME=${PUB_HOSTNAME}
 ENV PUB_PLAUSIBLE_URL=${PUB_PLAUSIBLE_URL}
 ENV PUB_DISABLE_ALL_EXTERNAL_REQUESTS=${PUB_DISABLE_ALL_EXTERNAL_REQUESTS}
 
-RUN --network=none bun run build
+RUN --network=none bun run build \
+    && gzip -k build/_app/immutable/assets/pandoc.*.wasm
 
 FROM ${CADDY_IMAGE}
 

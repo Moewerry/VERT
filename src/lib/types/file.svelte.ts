@@ -49,6 +49,7 @@ export class VertFile {
 	public processing = $state(false);
 	public cancelled = $state(false);
 	public failed = $state(false);
+	public downloading = $state(false);
 
 	public converters: Converter[] = [];
 	public archiveFormats?: string[];
@@ -114,10 +115,14 @@ export class VertFile {
 		return converterInstance.getAvailableSettings(input);
 	}
 
-	public findConverters(supportedFormats: string[] = [this.from]) {
+	public findConverters(
+		supportedFormats: string[] = [this.from],
+		includeUnavailable = false,
+	) {
 		return this.converters
 			.filter((converter) => {
-				if (!converter.isAvailable()) return false;
+				if (!includeUnavailable && !converter.isAvailable())
+					return false;
 				if (
 					supportedFormats.length > 1 &&
 					supportedFormats.includes(this.from) &&
@@ -173,17 +178,21 @@ export class VertFile {
 		return !!source?.fromSupported && (source.isNative || target.isNative);
 	}
 
-	public hasAvailableConverter(from: string, to: string): boolean {
+	public hasAvailableConverter(
+		from: string,
+		to: string,
+		includeUnavailable = false,
+	): boolean {
 		return this.converters.some(
 			(converter) =>
-				converter.isAvailable() &&
+				(includeUnavailable || converter.isAvailable()) &&
 				this.supportsConversion(converter, to, from),
 		);
 	}
 
-	public canConvertTo(to: string): boolean {
+	public canConvertTo(to: string, includeUnavailable = false): boolean {
 		return (this.archiveFormats ?? [this.from]).every((from) =>
-			this.hasAvailableConverter(from, to),
+			this.hasAvailableConverter(from, to, includeUnavailable),
 		);
 	}
 
@@ -730,17 +739,33 @@ export class VertFile {
 	}
 
 	public async download() {
-		if (!this.result) throw new Error("No result found");
+		const result = this.result;
+		if (this.downloading || !result) return;
 
+		this.downloading = true;
+		try {
+			await this.saveResult(result);
+		} catch (err) {
+			error(["file", "download"], formatError(err));
+			ToastManager.add({
+				type: "error",
+				message: m["convert.errors.download_failed"](),
+			});
+		} finally {
+			this.downloading = false;
+		}
+	}
+
+	private async saveResult(result: VertFile) {
 		// give the freedom to the converter to set the extension (ie. pandoc uses this to output zips)
-		let to = this.result.to;
+		let to = result.to;
 		if (!to.startsWith(".")) to = `.${to}`;
 
 		const settings = readSettings<{ filenameFormat?: string }>();
 		const filenameFormat = settings.filenameFormat || "VERT_%name%";
 
 		const filename = `${formatFilename(filenameFormat, this.file)}${to}`;
-		const resultFile = this.result.file;
+		const resultFile = result.file;
 
 		const filePicker = window as Window & {
 			showSaveFilePicker?: (options?: {

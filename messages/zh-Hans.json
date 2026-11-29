@@ -44,6 +44,13 @@
 		}
 	},
 	"convert": {
+		"status": {
+			"downloading_conversion_files": "首次下载可能稍慢…",
+			"preparing_conversion": "正在准备转换…",
+			"retry_preparation": "重试",
+			"preparing_download": "正在准备下载…",
+			"preparing_archive": "正在打包…"
+		},
 		"archive_file": {
 			"extract": "解压文件",
 			"extracting": "检测到 ZIP 压缩包：{filename}",
@@ -134,7 +141,7 @@
 			"loading": "正在加载设置…",
 			"none": "此格式没有可用的设置。",
 			"tabs": {
-				"converter": "转换引擎",
+				"converter": "转换工具",
 				"general": "常规",
 				"audio": "音频",
 				"image": "图片"
@@ -202,6 +209,7 @@
 			}
 		},
 		"errors": {
+			"download_failed": "无法准备下载，请重试。",
 			"cant_convert": "无法转换此文件。",
 			"converter_fallback": {
 				"title": "改用其他转换器？",
@@ -213,7 +221,10 @@
 			"unsupported_format": "仅支持图片、音频和文档文件",
 			"format_output_only": "此格式目前只能用作输出（转换目标），不能用作输入。",
 			"worker_downloading": "{type}转换器正在初始化，请稍候。",
-			"worker_error": "{type}转换器初始化时出错，请稍后重试。",
+			"preparation_download_failed": "下载转换文件失败",
+			"preparation_download_timeout": "下载转换文件超时",
+			"preparation_failed": "暂时无法准备转换",
+			"worker_error": "暂时无法准备{type}转换。",
 			"worker_timeout": "{type}转换器初始化时间超出预期，请再等待一会儿或刷新页面。",
 			"audio": "音频",
 			"archive": "压缩文件",
@@ -283,12 +294,12 @@
 		"errors": {
 			"general": "转换 {file} 时出错：{message}",
 			"cancel": "取消转换 {file} 时出错：{message}",
-			"magick": "ImageMagick 转换引擎出错，图片转换可能受影响。",
-			"vips": "libvips 转换引擎出错，图片转换可能受影响。",
-			"vectorizer": "矢量化引擎出错，图片矢量化可能受影响。",
+			"magick": "ImageMagick 转换工具出错，图片转换可能受影响。",
+			"vips": "libvips 转换工具出错，图片转换可能受影响。",
+			"vectorizer": "矢量化工具出错，图片矢量化可能受影响。",
 			"ffmpeg": "加载 FFmpeg 时出错，部分功能可能受影响。",
 			"spessasynth": "MIDI 或 SoundFont 转换器出错，部分功能可能受影响。",
-			"pandoc": "加载 Pandoc 转换引擎时出错，文档转换可能受影响。",
+			"pandoc": "下载文档转换所需文件失败。",
 			"no_audio": "未找到音频流。",
 			"invalid_rate": "指定的采样率无效：{rate}Hz",
 			"invalid_channels": "声道数无效：{channels}",

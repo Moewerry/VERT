@@ -1,6 +1,4 @@
-import { m } from "#lib/paraglide/messages";
 import { VertFile, type WorkerMessage } from "#lib/types";
-import { ToastManager } from "#lib/util/toast.svelte";
 import PandocWorker from "#lib/workers/pandoc?worker&url";
 import { browser } from "$app/env";
 import pandocWasm from "pandoc-wasm/wasm?url";
@@ -24,23 +22,27 @@ export class PandocConverter extends Converter {
 
 	protected async download(): Promise<void> {
 		if (!browser) return;
+		const signal = AbortSignal.timeout(5 * 60_000);
 		try {
-			const response = await fetch(pandocWasm, {
-				signal: AbortSignal.timeout(60_000),
-			});
+			const response = await fetch(pandocWasm, { signal });
 			if (!response.ok)
-				throw new Error(`Failed to fetch WASM: ${response.status} ${response.statusText}`);
-			this.wasm = await response.arrayBuffer();
-
-			this.status = "ready";
-			return Promise.resolve();
+				throw new Error(
+					`Failed to fetch WASM: ${response.status} ${response.statusText}`,
+				);
+			const wasm = await response.arrayBuffer();
+			// A missing asset can be served as the HTML fallback with status 200.
+			if (
+				wasm.byteLength < 8 ||
+				new DataView(wasm).getUint32(0) !== 0x0061736d
+			) {
+				throw new Error(
+					`Invalid Pandoc WASM response: ${response.headers.get("Content-Type")}`,
+				);
+			}
+			this.wasm = wasm;
 		} catch (err) {
 			this.error(`Failed to load Pandoc WASM: ${err}`);
-			ToastManager.add({
-				type: "error",
-				message: m["workers.errors.pandoc"](),
-			});
-			throw err;
+			throw signal.aborted ? signal.reason : err;
 		}
 	}
 
@@ -69,7 +71,10 @@ export class PandocConverter extends Converter {
 			worker.postMessage(loadMsg);
 			const loaded = await waitForMessage(
 				worker,
-				AbortSignal.any([cancellation.signal, AbortSignal.timeout(30_000)]),
+				AbortSignal.any([
+					cancellation.signal,
+					AbortSignal.timeout(30_000),
+				]),
 				"loaded",
 			);
 			if (loaded.type === "error") throw new Error(loaded.error);

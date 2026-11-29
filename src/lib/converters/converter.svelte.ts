@@ -9,6 +9,7 @@ import type {
 import { error, log } from "#lib/util/logger.svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { canonicalCodecName, codecLabel } from "./codec-labels";
+import { hasDownloadHistory, recordDownload } from "./download-history";
 
 export type WorkerStatus =
 	| "idle" // not initialized yet (nothing downloaded)
@@ -63,6 +64,10 @@ export class Converter {
 	public supportedFormats: FormatInfo[] = [];
 
 	public status: WorkerStatus = $state("idle");
+	public firstDownload = $state(false);
+	public loadFailure = $state<
+		"download" | "download-timeout" | "setup" | null
+	>(null);
 	public readonly reportsProgress: boolean = false;
 
 	private timeoutId?: ReturnType<typeof setTimeout>;
@@ -108,11 +113,14 @@ export class Converter {
 		}
 
 		this.log(`initializing (was ${this.status})`);
+		this.loadFailure = null;
 		this.startTimeout();
 		try {
 			if (hasDownload) {
 				this.status = "downloading";
+				this.firstDownload = !(await hasDownloadHistory(this.name));
 				await this.download();
+				recordDownload(this.name);
 			}
 			if (hasSetup) {
 				this.status = "initializing";
@@ -126,6 +134,12 @@ export class Converter {
 				this.status = "ready";
 		} catch (err) {
 			this.error(`initialization failed: ${err}`);
+			this.loadFailure =
+				this.status !== "downloading"
+					? "setup"
+					: err instanceof Error && err.name === "TimeoutError"
+						? "download-timeout"
+						: "download";
 			this.status = "error";
 		} finally {
 			this.clearTimeout();

@@ -7,6 +7,7 @@
 	} from "#lib/store/index.svelte";
 	import {
 		FolderArchiveIcon,
+		LoaderCircleIcon,
 		RefreshCwIcon,
 		TrashIcon,
 		ChevronDownIcon,
@@ -27,6 +28,11 @@
 	const converting = $derived(
 		files.queueRunning || files.files.some((file) => file.processing),
 	);
+	const downloadLabel = $derived(
+		files.downloadingAll
+			? m["convert.status.preparing_archive"]()
+			: m["convert.panel.download_all"](),
+	);
 	const length = $derived(files.files.length);
 	const progress = $derived(files.files.filter((f) => f.result).length);
 	const manyFiles = $derived(files.files.length > 50);
@@ -41,13 +47,15 @@
 			const compatible = formats.filter((format) =>
 				inputs.every((file) => file.canConvertTo(format)),
 			);
-			if (compatible.length > 0) shared[category] = { formats: compatible };
+			if (compatible.length > 0)
+				shared[category] = { formats: compatible };
 		}
 		return shared;
 	});
 	const batchFormat = $derived.by(() => {
 		const target = files.files[0]?.to;
-		if (!target || files.files.some((file) => file.to !== target)) return "";
+		if (!target || files.files.some((file) => file.to !== target))
+			return "";
 
 		return Object.values(batchCategories).some(({ formats }) =>
 			formats.includes(target),
@@ -142,16 +150,24 @@
 					!$effects && "!scale-100",
 					compactActions ? "p-4" : "md:max-w-[15.5rem]",
 				)}
-				disabled={converting || files.stopping || !files.results}
-				aria-label={m["convert.panel.download_all"]()}
-				title={m["convert.panel.download_all"]()}
+				disabled={converting ||
+					files.stopping ||
+					!files.results ||
+					files.downloadingAll}
+				aria-label={downloadLabel}
+				aria-busy={files.downloadingAll}
+				title={downloadLabel}
 				onclick={() => files.downloadAll()}
 			>
-				<FolderArchiveIcon
-					class="h-[18px] w-[18px] shrink-0 md:h-6 md:w-6"
-				/>
+				{#if files.downloadingAll}
+					<LoaderCircleIcon
+						class="size-[18px] shrink-0 motion-safe:animate-spin md:size-6"
+					/>
+				{:else}
+					<FolderArchiveIcon class="size-[18px] shrink-0 md:size-6" />
+				{/if}
 				{#if !compactActions}
-					<p>{m["convert.panel.download_all"]()}</p>
+					<p>{downloadLabel}</p>
 				{/if}
 			</button>
 			<Dropdown
