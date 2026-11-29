@@ -48,8 +48,8 @@
 	},
 	"convert": {
 		"status": {
-			"downloading_conversion_files": "首次下載可能稍慢…",
-			"preparing_conversion": "正在準備轉換…",
+			"downloading_conversion_files": "正在下載轉換所需檔案…",
+			"preparing_conversion": "正在載入轉換工具…",
 			"retry_preparation": "重試",
 			"preparing_download": "正在準備下載…",
 			"preparing_archive": "正在打包…"

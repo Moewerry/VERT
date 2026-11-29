@@ -6,6 +6,7 @@ import type {
 	SettingCategories,
 	SettingDefinition,
 } from "#lib/types/conversion-settings";
+import { ENGINE_LOAD_TIMEOUT, timeoutSignal } from "#lib/util/abort";
 import { ToastManager } from "#lib/util/toast.svelte";
 import MagickWorker from "#lib/workers/magick?worker&url";
 import { browser } from "$app/env";
@@ -140,6 +141,15 @@ export class MagickConverter extends Converter {
 		EngineVariants.instance.setMagick(value as MagickVariant);
 	}
 
+	protected override get downloadUrls(): string[] {
+		return [
+			EngineVariants.instance.magickActive === "x64"
+				? magickWasmX64
+				: magickWasm,
+			MagickWorker,
+		];
+	}
+
 	protected async download(): Promise<void> {
 		try {
 			const variants = EngineVariants.instance;
@@ -153,10 +163,6 @@ export class MagickConverter extends Converter {
 				this.log(
 					"64-bit magick-wasm requested but memory64 is unsupported, using 32-bit",
 				);
-				ToastManager.add({
-					type: "info",
-					message: m["workers.info.magick_x64_unavailable"](),
-				});
 			}
 
 			const useX64 = variants.magickActive === "x64";
@@ -183,7 +189,7 @@ export class MagickConverter extends Converter {
 		if (cached) return cached;
 
 		const response = await fetch(url, {
-			signal: AbortSignal.timeout(60_000),
+			signal: timeoutSignal(ENGINE_LOAD_TIMEOUT),
 		});
 		if (!response.ok) {
 			throw new Error(

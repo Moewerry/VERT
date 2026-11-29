@@ -4,10 +4,12 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
-		"build": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide && vite build",
+		"build": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide && vite build && node scripts/prepare-engine-assets.mjs",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"test:engine-assets": "node --test tests/engine-assets.test.mjs",
+		"test:cards": "node --test tests/card-states.test.mjs",
 		"migrate:messages": "node scripts/migrate-language-keys.mjs",
 		"format": "prettier --write .",
 		"lint": "eslint ."

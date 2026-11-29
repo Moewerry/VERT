@@ -27,8 +27,7 @@ ENV PUB_HOSTNAME=${PUB_HOSTNAME}
 ENV PUB_PLAUSIBLE_URL=${PUB_PLAUSIBLE_URL}
 ENV PUB_DISABLE_ALL_EXTERNAL_REQUESTS=${PUB_DISABLE_ALL_EXTERNAL_REQUESTS}
 
-RUN --network=none bun run build \
-    && gzip -k build/_app/immutable/assets/pandoc.*.wasm
+RUN --network=none bun run build
 
 FROM ${CADDY_IMAGE}
 

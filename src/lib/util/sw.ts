@@ -163,6 +163,33 @@ class ServiceWorkerManager {
 
 export const swManager = new ServiceWorkerManager();
 
+// Give the first visit a chance to acquire its worker before downloading a
+// large engine. Storage restrictions must never prevent conversion itself.
+export async function waitForAssetCache(): Promise<void> {
+	if (
+		!browser ||
+		!("serviceWorker" in navigator) ||
+		navigator.serviceWorker.controller
+	)
+		return;
+	await new Promise<void>((resolve) => {
+		const finish = () => {
+			clearTimeout(timer);
+			navigator.serviceWorker.removeEventListener(
+				"controllerchange",
+				changed,
+			);
+			resolve();
+		};
+		const changed = () => {
+			if (navigator.serviceWorker.controller) finish();
+		};
+		const timer = setTimeout(finish, 2000);
+		navigator.serviceWorker.addEventListener("controllerchange", changed);
+		changed();
+	});
+}
+
 // Auto-initialize when imported
 if (browser) {
 	swManager.init();

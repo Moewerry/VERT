@@ -45,8 +45,8 @@
 	},
 	"convert": {
 		"status": {
-			"downloading_conversion_files": "首次下载可能稍慢…",
-			"preparing_conversion": "正在准备转换…",
+			"downloading_conversion_files": "正在下载转换所需文件…",
+			"preparing_conversion": "正在加载转换工具…",
 			"retry_preparation": "重试",
 			"preparing_download": "正在准备下载…",
 			"preparing_archive": "正在打包…"
@@ -310,13 +310,13 @@
 			"file_type_mismatch": "「{filename}」的扩展名是 {expected}，检测到的实际格式为 {actual}。这可能影响转换。"
 		},
 		"info": {
-			"magick_x64_unavailable": "当前浏览器不支持 64 位 ImageMagick，已改用 32 位版本。超大图片可能无法转换。",
-			"ffmpeg_mt_unavailable": "当前浏览器不支持多线程 FFmpeg，已改用单线程版本。转换速度可能变慢。"
+			"magick_x64_unavailable": "已自动选择适合当前设备的转换方式。",
+			"ffmpeg_mt_unavailable": "已自动选择适合当前设备的转换方式。"
 		},
 		"sw": {
-			"reload_success": "页面已自动重新加载，以启用部分功能所需的跨源隔离。",
-			"reload_error": "页面已自动重新加载，但未能启用部分功能所需的跨源隔离。可以尝试清除浏览器缓存后重新加载。",
-			"not_isolated": "当前页面未启用部分功能所需的跨源隔离。可以尝试清除浏览器缓存后重新加载。"
+			"reload_success": "转换功能已准备就绪。",
+			"reload_error": "部分转换功能暂时不可用，请刷新后重试。",
+			"not_isolated": "部分转换功能暂时不可用，请刷新后重试。"
 		}
 	},
 	"privacy": {

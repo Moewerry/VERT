@@ -6,10 +6,10 @@ import type {
 	NormalizedSettings,
 	SettingCategories,
 } from "#lib/types/conversion-settings";
+import { watchEngineDownloads } from "#lib/util/engine-downloads";
 import { error, log } from "#lib/util/logger.svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { canonicalCodecName, codecLabel } from "./codec-labels";
-import { hasDownloadHistory, recordDownload } from "./download-history";
 
 export type WorkerStatus =
 	| "idle" // not initialized yet (nothing downloaded)
@@ -64,7 +64,7 @@ export class Converter {
 	public supportedFormats: FormatInfo[] = [];
 
 	public status: WorkerStatus = $state("idle");
-	public firstDownload = $state(false);
+	public needsDownload = $state(false);
 	public loadFailure = $state<
 		"download" | "download-timeout" | "setup" | null
 	>(null);
@@ -87,6 +87,10 @@ export class Converter {
 	 * Downloads any assets (WASM/JS) the converter needs.
 	 */
 	protected async download(): Promise<void> {}
+
+	protected get downloadUrls(): string[] {
+		return [];
+	}
 
 	/**
 	 * Initializes the converter after downloading its assets.
@@ -114,13 +118,23 @@ export class Converter {
 
 		this.log(`initializing (was ${this.status})`);
 		this.loadFailure = null;
+		this.needsDownload = false;
+		let stopWatching: (() => void) | null = null;
 		this.startTimeout();
 		try {
 			if (hasDownload) {
 				this.status = "downloading";
-				this.firstDownload = !(await hasDownloadHistory(this.name));
+				const { waitForAssetCache } = await import("#lib/util/sw");
+				await waitForAssetCache();
+				stopWatching = watchEngineDownloads(
+					() => this.downloadUrls,
+					() => {
+						this.needsDownload = true;
+					},
+				);
+				// Without an asset-aware worker there is no verified engine cache.
+				this.needsDownload = stopWatching === null;
 				await this.download();
-				recordDownload(this.name);
 			}
 			if (hasSetup) {
 				this.status = "initializing";
@@ -142,6 +156,7 @@ export class Converter {
 						: "download";
 			this.status = "error";
 		} finally {
+			stopWatching?.();
 			this.clearTimeout();
 		}
 	}

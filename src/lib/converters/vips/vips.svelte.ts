@@ -6,6 +6,7 @@ import type {
 	SettingCategories,
 	SettingDefinition,
 } from "#lib/types/conversion-settings";
+import { ENGINE_LOAD_TIMEOUT } from "#lib/util/abort";
 import { ToastManager } from "#lib/util/toast.svelte";
 import VipsWorker from "#lib/workers/vips?worker&url";
 import { browser } from "$app/env";
@@ -46,13 +47,17 @@ export class VipsConverter extends Converter {
 		return super.isAvailable();
 	}
 
+	protected override get downloadUrls(): string[] {
+		return [VipsWorker];
+	}
+
 	protected async download(): Promise<void> {
 		const worker = new Worker(VipsWorker, { type: "module" });
 		try {
 			await this.waitForMessage(
 				worker,
 				"loaded",
-				60000,
+				ENGINE_LOAD_TIMEOUT,
 				undefined,
 				() => {
 					worker.postMessage({ type: "load", id: "init" });
@@ -204,7 +209,7 @@ export class VipsConverter extends Converter {
 			await this.waitForMessage(
 				worker,
 				"loaded",
-				60000,
+				ENGINE_LOAD_TIMEOUT,
 				cancellation.signal,
 			);
 

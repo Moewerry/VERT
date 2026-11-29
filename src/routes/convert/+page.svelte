@@ -105,12 +105,10 @@
 		!file.result &&
 		(currentConverter?.status === "downloading" ||
 			currentConverter?.status === "initializing")}
-	{@const showPreparation = preparing && currentConverter?.firstDownload}
+	{@const showPreparation = preparing && currentConverter?.needsDownload}
 	{@const cardStatus = file.downloading
 		? m["convert.status.preparing_download"]()
-		: preparing
-			? m["convert.status.preparing_conversion"]()
-			: ""}
+		: ""}
 	{#snippet removeFile()}
 		<button
 			class="flex size-8 flex-shrink-0 items-center justify-center rounded-full hover:bg-panel-alt"
@@ -205,6 +203,19 @@
 						</h2>
 					{/if}
 				</div>
+				{#if preparing}
+					<span
+						class="flex size-8 shrink-0 items-center justify-center"
+						role="status"
+						aria-label={m["convert.status.preparing_conversion"]()}
+						title={m["convert.status.preparing_conversion"]()}
+					>
+						<LoaderCircleIcon
+							class="size-5 text-accent motion-safe:animate-spin"
+							aria-hidden="true"
+						/>
+					</span>
+				{/if}
 				{@render removeFile()}
 			</div>
 			{#if !currentConverter}
@@ -297,19 +308,13 @@
 											aria-label={m[
 												"convert.tooltips.convert_file"
 											]()}
-											disabled={!files.isReady(file)}
+											disabled={preparing ||
+												!files.isReady(file)}
 											onclick={() => file.convert()}
 										>
-											{#if preparing}
-												<LoaderCircleIcon
-													class="size-5 motion-safe:animate-spin md:size-6"
-													aria-hidden="true"
-												/>
-											{:else}
-												<RotateCwIcon
-													class="size-5 md:size-6"
-												/>
-											{/if}
+											<RotateCwIcon
+												class="size-5 md:size-6"
+											/>
 										</button>
 									</Tooltip>
 									<Tooltip

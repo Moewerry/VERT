@@ -42,6 +42,10 @@ export class SpessaSynthConverter extends Converter {
 		this.log(`created converter`);
 	}
 
+	protected override get downloadUrls(): string[] {
+		return [SpessaSynthWorker];
+	}
+
 	protected async download(): Promise<void> {
 		const worker = new Worker(SpessaSynthWorker, { type: "module" });
 		try {

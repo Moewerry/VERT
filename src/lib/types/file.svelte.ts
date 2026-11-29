@@ -320,7 +320,7 @@ export class VertFile {
 				this.fileType.ext === "png" || this.fileType.ext === "apng";
 			// preserve file type for png and apng so they can convert
 			// TODO: apng can't be converted with magick-wasm - use another library for it
-			const detectedExtension = Object.hasOwn(forceKeep, fileExtension)
+			const detectedExtension = Object.prototype.hasOwnProperty.call(forceKeep, fileExtension)
 				? forceKeep[fileExtension]
 				: isPngContainer &&
 					  (fileExtension === "png" || fileExtension === "apng")

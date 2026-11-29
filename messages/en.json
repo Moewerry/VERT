@@ -45,8 +45,8 @@
 	},
 	"convert": {
 		"status": {
-			"downloading_conversion_files": "First download may take a moment…",
-			"preparing_conversion": "Getting ready to convert…",
+			"downloading_conversion_files": "Downloading files needed for conversion…",
+			"preparing_conversion": "Loading conversion tools…",
 			"retry_preparation": "Retry",
 			"preparing_download": "Preparing download…",
 			"preparing_archive": "Preparing ZIP…"
@@ -312,13 +312,13 @@
 			"file_type_mismatch": "File '{filename}' is named {expected}, but was detected as {actual}. This may cause conversion issues."
 		},
 		"info": {
-			"magick_x64_unavailable": "64-bit ImageMagick isn't supported in this browser, falling back to the 32-bit version. Very large images may fail to convert.",
-			"ffmpeg_mt_unavailable": "Multi-threaded FFmpeg isn't available in this browser, falling back to the single-threaded version. Conversions may be slower."
+			"magick_x64_unavailable": "Selected a conversion method supported by your device.",
+			"ffmpeg_mt_unavailable": "Selected a conversion method supported by your device."
 		},
 		"sw": {
-			"reload_success": "Your page was reloaded automatically to enable cross-origin isolation, which is required for certain features to work.",
-			"reload_error": "Your page was reloaded automatically to enable cross-origin isolation, which is required for certain features to work, however it was not enabled successfully. Some features may not work as expected. Try clearing your browser cache (CTRL/CMD+SHIFT+R) and reloading the page.",
-			"not_isolated": "Cross-origin isolation is not enabled, which is required for certain features to work. Some features may not work as expected. Try clearing your browser cache (CTRL/CMD+SHIFT+R) and reloading the page."
+			"reload_success": "Conversion tools are ready.",
+			"reload_error": "Some conversion tools are unavailable. Refresh and try again.",
+			"not_isolated": "Some conversion tools are unavailable. Refresh and try again."
 		}
 	},
 	"privacy": {

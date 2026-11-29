@@ -1,4 +1,5 @@
 import { VertFile, type WorkerMessage } from "#lib/types";
+import { ENGINE_LOAD_TIMEOUT, anySignal, timeoutSignal } from "#lib/util/abort";
 import PandocWorker from "#lib/workers/pandoc?worker&url";
 import { browser } from "$app/env";
 import pandocWasm from "pandoc-wasm/wasm?url";
@@ -20,9 +21,13 @@ export class PandocConverter extends Converter {
 		this.log(`created converter`);
 	}
 
+	protected override get downloadUrls(): string[] {
+		return [pandocWasm, PandocWorker];
+	}
+
 	protected async download(): Promise<void> {
 		if (!browser) return;
-		const signal = AbortSignal.timeout(5 * 60_000);
+		const signal = timeoutSignal(ENGINE_LOAD_TIMEOUT);
 		try {
 			const response = await fetch(pandocWasm, { signal });
 			if (!response.ok)
@@ -71,9 +76,9 @@ export class PandocConverter extends Converter {
 			worker.postMessage(loadMsg);
 			const loaded = await waitForMessage(
 				worker,
-				AbortSignal.any([
+				anySignal([
 					cancellation.signal,
-					AbortSignal.timeout(30_000),
+					timeoutSignal(ENGINE_LOAD_TIMEOUT),
 				]),
 				"loaded",
 			);

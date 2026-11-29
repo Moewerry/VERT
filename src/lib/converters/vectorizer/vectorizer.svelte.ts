@@ -5,6 +5,7 @@ import type {
 	SettingCategories,
 	SettingDefinition,
 } from "#lib/types/conversion-settings";
+import { ENGINE_LOAD_TIMEOUT } from "#lib/util/abort";
 import { ToastManager } from "#lib/util/toast.svelte";
 import VectorizerWorker from "#lib/workers/vectorizer?worker&url";
 import { browser } from "$app/env";
@@ -41,12 +42,22 @@ export class VectorizerConverter extends Converter {
 		return super.isAvailable();
 	}
 
+	protected override get downloadUrls(): string[] {
+		return [VectorizerWorker];
+	}
+
 	protected async download(): Promise<void> {
 		const worker = new Worker(VectorizerWorker, { type: "module" });
 		try {
-			await this.waitForMessage(worker, "loaded", 60000, undefined, () => {
-				worker.postMessage({ type: "load", id: "init" });
-			});
+			await this.waitForMessage(
+				worker,
+				"loaded",
+				ENGINE_LOAD_TIMEOUT,
+				undefined,
+				() => {
+					worker.postMessage({ type: "load", id: "init" });
+				},
+			);
 
 			this.ready = true;
 			this.status = "ready";
@@ -127,7 +138,7 @@ export class VectorizerConverter extends Converter {
 			await this.waitForMessage(
 				worker,
 				"loaded",
-				60000,
+				ENGINE_LOAD_TIMEOUT,
 				cancellation.signal,
 			);
 

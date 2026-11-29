@@ -224,7 +224,7 @@ const handleSpecialOutput = async (
 						to === ".gif" ? MagickFormat.Gif : MagickFormat.WebP;
 					const result = await new Promise<Uint8Array>((resolve) => {
 						collection.write(format, (output) => {
-							resolve(structuredClone(output));
+							resolve(new Uint8Array(output));
 						});
 					});
 					return { type: "finished", output: result };
@@ -369,7 +369,7 @@ const magickConvert = async (
 
 			const sourcePng = await new Promise<Uint8Array>((resolve) => {
 				img.write(MagickFormat.Png, (o: Uint8Array) =>
-					resolve(structuredClone(o)),
+					resolve(new Uint8Array(o)),
 				);
 			});
 
@@ -406,7 +406,7 @@ const magickConvert = async (
 					collection.write(
 						fmt as unknown as MagickFormat,
 						(o: Uint8Array) => {
-							resolve(structuredClone(o));
+							resolve(new Uint8Array(o));
 						},
 					);
 				});
@@ -460,7 +460,7 @@ const magickConvert = async (
 			}
 
 			img.write(fmt as unknown as MagickFormat, (o: Uint8Array) => {
-				resolve(structuredClone(o));
+				resolve(new Uint8Array(o));
 			});
 		} catch (error) {
 			reject(error);

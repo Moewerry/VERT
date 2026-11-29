@@ -1,5 +1,6 @@
 import { m } from "#lib/paraglide/messages";
 import type { VertFile } from "#lib/types";
+import { ENGINE_LOAD_TIMEOUT, timeoutSignal } from "#lib/util/abort";
 import { ToastManager } from "#lib/util/toast.svelte";
 import { browser } from "$app/env";
 import ffmpegMtWasmURL from "@ffmpeg/core-mt/wasm?url";
@@ -8,6 +9,7 @@ import ffmpegMtCoreURL from "@ffmpeg/core-mt?url";
 import ffmpegWasmURL from "@ffmpeg/core/wasm?url";
 import ffmpegCoreURL from "@ffmpeg/core?url";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
+import FFmpegWorker from "@ffmpeg/ffmpeg/worker?worker&url";
 import { SvelteMap } from "svelte/reactivity";
 import { Converter } from "../converter.svelte";
 import { EngineVariants, type FFmpegVariant } from "../engine-variants.svelte";
@@ -68,6 +70,12 @@ export abstract class BaseFFmpegConverter extends Converter {
 		EngineVariants.instance.setFfmpeg(value as FFmpegVariant);
 	}
 
+	protected override get downloadUrls(): string[] {
+		return this.loadedVariant === "mt"
+			? [FFmpegWorker, mtCoreURL, mtWasmURL]
+			: [FFmpegWorker, coreURL, wasmURL];
+	}
+
 	protected async download(): Promise<void> {
 		// this is just to cache the wasm and js for when we actually use it. we're not using this ffmpeg instance
 		if (!browser) return;
@@ -82,10 +90,6 @@ export abstract class BaseFFmpegConverter extends Converter {
 				this.log(
 					`multi-threaded ffmpeg core failed to load, falling back to single-threaded: ${err}`,
 				);
-				ToastManager.add({
-					type: "info",
-					message: m["workers.info.ffmpeg_mt_unavailable"](),
-				});
 				this.loadedVariant = "st";
 				try {
 					await this.probeCore();
@@ -111,7 +115,7 @@ export abstract class BaseFFmpegConverter extends Converter {
 		const ffmpeg = new FFmpeg();
 		try {
 			await ffmpeg.load(this.loadConfig(), {
-				signal: AbortSignal.timeout(60_000),
+				signal: timeoutSignal(ENGINE_LOAD_TIMEOUT),
 			});
 			await probeDecodableAudioCodecs(ffmpeg, this.log);
 		} finally {
@@ -147,7 +151,7 @@ export abstract class BaseFFmpegConverter extends Converter {
 		try {
 			await Promise.race([
 				ffmpeg.load(this.loadConfig(), {
-					signal: AbortSignal.timeout(60_000),
+					signal: timeoutSignal(ENGINE_LOAD_TIMEOUT),
 				}),
 				aborted,
 			]);
@@ -188,10 +192,6 @@ export abstract class BaseFFmpegConverter extends Converter {
 			this.log(
 				"multi-threaded ffmpeg requested but the page is not cross-origin isolated, using single-threaded",
 			);
-			ToastManager.add({
-				type: "info",
-				message: m["workers.info.ffmpeg_mt_unavailable"](),
-			});
 		}
 
 		this.loadedVariant = variants.ffmpegActive;
@@ -202,10 +202,11 @@ export abstract class BaseFFmpegConverter extends Converter {
 	protected loadConfig() {
 		return this.loadedVariant === "mt"
 			? {
+					classWorkerURL: FFmpegWorker,
 					coreURL: mtCoreURL,
 					wasmURL: mtWasmURL,
 					workerURL: getMtWorkerURL(),
 				}
-			: { coreURL, wasmURL };
+			: { classWorkerURL: FFmpegWorker, coreURL, wasmURL };
 	}
 }

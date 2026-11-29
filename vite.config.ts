@@ -85,7 +85,7 @@ export default defineConfig(({ command }) => {
 			],
 		},
 		build: {
-			target: "esnext",
+			target: ["chrome90", "edge90", "firefox90", "safari15"],
 		},
 	};
 });

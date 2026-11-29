@@ -1,75 +1,256 @@
-const CACHE_NAME = "vert-wasm-cache-v7"; // updated when workers update
-
+const CACHE_NAME = "vert-wasm-cache-v8";
 let coepCredentialless = false;
+let manifestPromise;
+let cleanupPromise;
+const pendingAssets = new Map();
 
-const WASM_FILES = [
-	// any static wasm files that should be cached
-];
-
-const WASM_URL_PATTERNS = [
-	/\/src\/lib\/workers\/.*\.js$/, // dev mode worker files
-	/\/assets\/.*worker.*\.js$/, // prod worker files
-	/magick.*\.wasm$/, // magick-wasm (unneeded?)
-	/vips.*\.wasm$/, // wasm-vips (main + dynamic libs)
-	/pandoc.*\.wasm$/, // pandoc-wasm
-	/\/ffmpeg-core[^/]*\.(js|wasm)$/, // ffmpeg wasm core
-];
-
-function shouldCacheUrl(url) {
-	const urlObj = new URL(url);
-
-	if (WASM_FILES.includes(urlObj.pathname) || WASM_FILES.includes(url)) {
-		return true;
-	}
-
-	return WASM_URL_PATTERNS.some(
-		(pattern) => pattern.test(urlObj.pathname) || pattern.test(url),
-	);
-}
-
-const REVALIDATE_URLS = WASM_FILES.filter((file) => file.startsWith("/"));
-
-function shouldRevalidate(url) {
-	const urlObj = new URL(url);
-	return REVALIDATE_URLS.includes(urlObj.pathname);
-}
-
-// compare the headers nginx/browsers send for static files so we only rewrite the cache when the file changed
-function cacheSignature(response) {
+function shouldCacheUrl(value) {
+	const url = new URL(value);
 	return (
-		response.headers.get("etag") ||
-		response.headers.get("last-modified") ||
-		response.headers.get("content-length") ||
-		""
+		url.origin === self.location.origin &&
+		url.pathname.startsWith("/_app/immutable/") &&
+		(url.pathname.endsWith(".wasm") ||
+			(url.pathname.includes("/workers/") &&
+				url.pathname.endsWith(".js")) ||
+			/\/ffmpeg-core[^/]*\.js$/.test(url.pathname))
 	);
 }
 
-async function revalidate(request) {
-	try {
+async function loadManifest(refresh = false) {
+	if (!manifestPromise || refresh) {
+		manifestPromise = fetch("/engine-assets.json", { cache: "no-cache" })
+			.then((response) => {
+				if (!response.ok) throw new Error("Asset manifest unavailable");
+				return response.json();
+			})
+			.then((manifest) => {
+				const assets = manifest.assets;
+				if (
+					!assets ||
+					typeof assets !== "object" ||
+					Array.isArray(assets) ||
+					!Object.entries(assets).every(
+						([path, metadata]) =>
+							path.startsWith("/_app/immutable/") &&
+							shouldCacheUrl(
+								new URL(path, self.location.origin).href,
+							) &&
+							metadata &&
+							Number.isSafeInteger(metadata.size) &&
+							metadata.size >= 0 &&
+							/^[a-f0-9]{64}$/.test(metadata.sha256),
+					)
+				)
+					throw new Error("Invalid asset manifest");
+				return assets;
+			})
+			.catch((error) => {
+				manifestPromise = undefined;
+				console.warn("[SW] asset validation unavailable", error);
+				return {};
+			});
+	}
+	return manifestPromise;
+}
+
+async function metadataFor(path) {
+	const assets = await loadManifest();
+	if (assets[path]) return assets[path];
+	// The page may have been updated while this worker was already running.
+	return (await loadManifest(true))[path];
+}
+
+function cleanupEngineCaches() {
+	if (cleanupPromise) return cleanupPromise;
+	cleanupPromise = (async () => {
+		// Refresh even when sw.js has not changed between site deployments.
+		const assets = await loadManifest(true);
+		// An unavailable, invalid or empty manifest must never wipe usable tools.
+		if (!Object.keys(assets).length) return;
+		const isCurrentAsset = (request) => {
+			const url = new URL(request.url);
+			return (
+				url.origin === self.location.origin &&
+				Object.prototype.hasOwnProperty.call(assets, url.pathname)
+			);
+		};
 		const cache = await caches.open(CACHE_NAME);
-		const cached = await cache.match(request);
-		if (!cached) return;
-
-		const response = await fetch(request, { cache: "no-cache" });
-		// 304 or any non-2xx means the cached copy is still current
-		if (!response.ok) return;
-
-		const signature = cacheSignature(response);
-		const cachedSignature = cacheSignature(cached);
-
-		if (!signature || signature !== cachedSignature) {
-			await cache.put(request, response);
-			console.log("[SW] revalidated and updated:", request.url);
+		// Reuse current resources across cache schema changes, without carrying
+		// obsolete build files forward. Bytes are verified when next requested.
+		for (const name of await caches.keys()) {
+			if (name === CACHE_NAME || !name.startsWith("vert-wasm-cache"))
+				continue;
+			const old = await caches.open(name);
+			for (const request of await old.keys()) {
+				if (isCurrentAsset(request) && !(await cache.match(request))) {
+					const response = await old.match(request);
+					if (response) await cache.put(request, response);
+				}
+			}
+			await caches.delete(name);
 		}
-	} catch (err) {
-		console.warn("[SW] revalidation failed:", request.url, err);
+		for (const request of await cache.keys()) {
+			if (!isCurrentAsset(request)) await cache.delete(request);
+		}
+	})()
+		.catch((error) => console.warn("[SW] cache cleanup skipped", error))
+		.finally(() => {
+			cleanupPromise = undefined;
+		});
+	return cleanupPromise;
+}
+
+async function validatedResponse(response, path, metadata) {
+	if (
+		!response.ok ||
+		response.status === 206 ||
+		(response.headers.get("content-type") || "").includes("text/html")
+	) {
+		throw new Error("Invalid asset response");
+	}
+	const bytes = await response.arrayBuffer();
+	if (
+		path.endsWith(".wasm") &&
+		(bytes.byteLength < 8 ||
+			new DataView(bytes).getUint32(0) !== 0x0061736d)
+	) {
+		throw new Error("Invalid WASM asset");
+	}
+	if (metadata) {
+		if (bytes.byteLength !== metadata.size)
+			throw new Error("Incomplete asset");
+		if (!self.crypto || !self.crypto.subtle)
+			throw new Error("Asset verification unavailable");
+		const digest = await self.crypto.subtle.digest("SHA-256", bytes);
+		const hash = Array.from(new Uint8Array(digest), (byte) =>
+			byte.toString(16).padStart(2, "0"),
+		).join("");
+		if (hash !== metadata.sha256)
+			throw new Error("Asset checksum mismatch");
+	}
+	// Fetch has already decoded Content-Encoding. Cache the decoded bytes and
+	// their actual size, so Safari and Chromium receive consistent responses.
+	const headers = new Headers(response.headers);
+	headers.delete("content-encoding");
+	headers.set("content-length", String(bytes.byteLength));
+	return new Response(bytes, { status: 200, headers });
+}
+
+async function notifyDownload(request, clientId) {
+	try {
+		if (!self.clients?.matchAll) return;
+		const source = clientId ? await self.clients.get(clientId) : null;
+		const message = {
+			type: "ENGINE_ASSET_DOWNLOAD",
+			url: request.url,
+			initiator: source?.url || "",
+			referrer: request.referrer,
+		};
+		if (source?.type === "window") {
+			source.postMessage(message);
+		} else {
+			// Dedicated workers fetch their own modules and WASM. Their entry
+			// URL lets the page attribute these requests to the correct engine.
+			for (const client of await self.clients.matchAll({
+				type: "window",
+			}))
+				client.postMessage(message);
+		}
+	} catch (error) {
+		console.warn("[SW] download status notification unavailable", error);
 	}
 }
 
-// add COOP/COEP headers to requests so we are cross-origin isolated, needed for SharedArrayBuffer
+async function loadAsset(request, clientId) {
+	const url = new URL(request.url);
+	url.searchParams.delete("vert_raw");
+	const path = url.pathname;
+	const key = url.href;
+	const metadata = await metadataFor(path);
+	let cache;
+	try {
+		cache = await caches.open(CACHE_NAME);
+	} catch (error) {
+		console.warn("[SW] cache unavailable; using network", error);
+	}
+	if (cache && metadata && self.crypto && self.crypto.subtle) {
+		try {
+			const cached = await cache.match(key);
+			if (cached) {
+				return await validatedResponse(cached, path, metadata);
+			}
+		} catch (error) {
+			// Cache reads/deletes can fail in restricted browser storage modes.
+			try {
+				await cache.delete(key);
+			} catch {
+				/* Network remains usable. */
+			}
+			console.warn(
+				"[SW] replacing unavailable or invalid cached asset",
+				path,
+				error,
+			);
+		}
+	}
+	// A verified cache hit returned above; only real network transfers reach here.
+	await notifyDownload(request, clientId);
+	let failure;
+	for (let attempt = 0; attempt < 2; attempt++) {
+		try {
+			const target = new URL(url);
+			if (attempt) target.searchParams.set("vert_raw", "1");
+			const headers = new Headers(request.headers);
+			headers.delete("if-none-match");
+			headers.delete("if-modified-since");
+			headers.delete("range");
+			const response = await fetch(
+				new Request(target.href, {
+					credentials: "same-origin",
+					cache: "reload",
+					headers,
+				}),
+			);
+			// If a browser cannot hash, keep loading without persistent cache.
+			const verifiable = metadata && self.crypto && self.crypto.subtle;
+			const verified = await validatedResponse(
+				response,
+				path,
+				verifiable ? metadata : undefined,
+			);
+			if (cache && verifiable) {
+				try {
+					await cache.put(key, verified.clone());
+				} catch (error) {
+					console.warn(
+						"[SW] cache write failed; asset remains usable",
+						error,
+					);
+				}
+			}
+			return verified;
+		} catch (error) {
+			failure = error;
+		}
+	}
+	throw failure;
+}
+
+function getAsset(request, clientId) {
+	const url = new URL(request.url);
+	url.searchParams.delete("vert_raw");
+	const key = url.href;
+	if (!pendingAssets.has(key)) {
+		const pending = loadAsset(request, clientId).finally(() =>
+			pendingAssets.delete(key),
+		);
+		pendingAssets.set(key, pending);
+	}
+	return pendingAssets.get(key).then((response) => response.clone());
+}
+
 function withCrossOriginIsolation(response) {
 	if (response.status === 0) return response;
-
 	const headers = new Headers(response.headers);
 	headers.set(
 		"Cross-Origin-Embedder-Policy",
@@ -78,7 +259,6 @@ function withCrossOriginIsolation(response) {
 	if (!coepCredentialless)
 		headers.set("Cross-Origin-Resource-Policy", "cross-origin");
 	headers.set("Cross-Origin-Opener-Policy", "same-origin");
-
 	return new Response(response.body, {
 		status: response.status,
 		statusText: response.statusText,
@@ -86,108 +266,27 @@ function withCrossOriginIsolation(response) {
 	});
 }
 
-// fetch a cacheable url, storing a copy on success
-async function fetchAndCache(request) {
-	const response = await fetch(request);
-
-	if (!response.ok) {
-		console.warn(
-			"[SW] not caching failed response:",
-			response.status,
-			request.url,
-		);
-		return response;
-	}
-
-	const responseToCache = response.clone();
-	caches
-		.open(CACHE_NAME)
-		.then((cache) => cache.put(request, responseToCache))
-		.then(() => console.log("[SW] cached successfully:", request.url))
-		.catch((err) =>
-			console.warn("[SW] failed to cache:", request.url, err),
-		);
-
-	return response;
-}
-
-self.addEventListener("install", (e) => {
-	console.log("[SW] installing service worker");
-
-	e.waitUntil(
-		caches.open(CACHE_NAME).then((cache) => {
-			const staticFiles = WASM_FILES.filter((file) =>
-				file.startsWith("/"),
-			);
-			if (staticFiles.length > 0) {
-				console.log("[SW] pre-caching static files:", staticFiles);
-				return cache.addAll(staticFiles).catch((err) => {
-					console.warn("[SW] failed to pre-cache some files:", err);
-				});
-			}
-		}),
-	);
-
-	self.skipWaiting();
+self.addEventListener("install", (event) =>
+	event.waitUntil(self.skipWaiting()),
+);
+self.addEventListener("activate", (event) => {
+	event.waitUntil(cleanupEngineCaches().then(() => self.clients.claim()));
 });
 
-self.addEventListener("activate", (e) => {
-	e.waitUntil(
-		caches
-			.keys()
-			.then((cacheNames) => {
-				return Promise.all(
-					cacheNames.map((cacheName) => {
-						if (
-							cacheName !== CACHE_NAME &&
-							cacheName.startsWith("vert-wasm-cache")
-						) {
-							console.log("[SW] deleting old cache:", cacheName);
-							return caches.delete(cacheName);
-						}
-					}),
-				);
-			})
-			.then(() => {
-				return self.clients.claim();
-			}),
-	);
-});
-
-self.addEventListener("fetch", (e) => {
-	const r = e.request;
-
-	if (r.cache === "only-if-cached" && r.mode !== "same-origin") return;
-
-	const request =
-		coepCredentialless && r.mode === "no-cors"
-			? new Request(r, { credentials: "omit" })
-			: r;
-
-	const caching = shouldCacheUrl(request.url);
-	const revalidateInBackground = shouldRevalidate(request.url);
-
-	e.respondWith(
-		(caching
-			? caches.match(request).then((cachedResponse) => {
-					if (cachedResponse) {
-						console.log("[SW] serving from cache:", request.url);
-						return cachedResponse;
-					}
-					console.log("[SW] fetching and caching:", request.url);
-					return fetchAndCache(request);
-				})
-			: fetch(request)
-		)
-			.then(withCrossOriginIsolation)
-			.catch((err) => {
-				console.error("[SW] fetch failed for:", request.url, err);
-				throw err;
-			}),
-	);
-
-	// refresh same-origin wasm in the background so a redeploy is picked up, even while the cached copy is served
-	if (revalidateInBackground) e.waitUntil(revalidate(request));
+self.addEventListener("fetch", (event) => {
+	const request = event.request;
+	if (
+		request.method !== "GET" ||
+		(request.cache === "only-if-cached" && request.mode !== "same-origin")
+	)
+		return;
+	if (request.mode === "navigate") event.waitUntil(cleanupEngineCaches());
+	const response = shouldCacheUrl(request.url)
+		? getAsset(request, event.clientId)
+		: fetch(request);
+	event.respondWith(response.then(withCrossOriginIsolation));
+	// Keep validation and cache writes alive until complete, including on iOS.
+	event.waitUntil(response.then(() => undefined).catch(() => undefined));
 });
 
 self.addEventListener("message", (e) => {
