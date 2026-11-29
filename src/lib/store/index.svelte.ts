@@ -370,10 +370,7 @@ class Files {
 			error(["files"], `error adding file ${input.name}: ${err}`);
 			ToastManager.add({
 				type: "error",
-				message: m["workers.errors.general"]({
-					file: input.name,
-					message: formatError(err),
-				}),
+				message: m["workers.errors.general"](),
 			});
 		});
 	}

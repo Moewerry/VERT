@@ -48,8 +48,8 @@
 	},
 	"convert": {
 		"status": {
-			"downloading_conversion_files": "正在下載轉換所需檔案…",
-			"preparing_conversion": "正在載入轉換工具…",
+			"downloading_conversion_files": "正在準備轉換工具…",
+			"preparing_conversion": "正在準備轉換工具…",
 			"retry_preparation": "重試",
 			"preparing_download": "正在準備下載…",
 			"preparing_archive": "正在打包…"
@@ -95,9 +95,9 @@
 			"unsupported_format": "僅支援圖片、影片、音訊和文件檔案",
 			"format_output_only": "此格式目前只能用作輸出（轉換目標），不能用作輸入。",
 			"worker_downloading": "{type}轉換器正在初始化，請稍候。",
-			"preparation_download_failed": "下載轉換檔案失敗",
-			"preparation_download_timeout": "下載轉換檔案逾時",
-			"preparation_failed": "暫時無法準備轉換",
+			"preparation_download_failed": "工具載入失敗，請重試",
+			"preparation_download_timeout": "準備逾時，請重試",
+			"preparation_failed": "工具載入失敗，請重試",
 			"worker_error": "暫時無法準備{type}轉換。",
 			"worker_timeout": "{type}轉換器初始化時間超出預期，請再等待一會兒或重新整理頁面。",
 			"audio": "音訊",
@@ -297,11 +297,11 @@
 	},
 	"workers": {
 		"errors": {
-			"general": "轉換 {file} 時出錯：{message}",
+			"general": "檔案轉換失敗，請重試",
 			"cancel": "取消轉換 {file} 時出錯：{message}",
-			"magick": "Magick worker 出錯，圖片轉換可能無法正常運作。",
-			"ffmpeg": "載入 ffmpeg 時出錯，某些功能可能無法運作。",
-			"pandoc": "下載文件轉換所需檔案失敗。",
+			"magick": "工具載入失敗，請重試",
+			"ffmpeg": "工具載入失敗，請重試",
+			"pandoc": "工具載入失敗，請重試",
 			"no_audio": "未找到音訊串流。",
 			"invalid_rate": "指定的取樣率無效：{rate}Hz",
 			"file_too_large": "此檔案超過 {limit}GB 瀏覽器/裝置限制。請嘗試使用 Firefox 或 Safari 轉換此大型檔案，它們通常具有較高的限制。"

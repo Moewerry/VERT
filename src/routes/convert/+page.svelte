@@ -105,7 +105,6 @@
 		!file.result &&
 		(currentConverter?.status === "downloading" ||
 			currentConverter?.status === "initializing")}
-	{@const showPreparation = preparing && currentConverter?.needsDownload}
 	{@const cardStatus = file.downloading
 		? m["convert.status.preparing_download"]()
 		: ""}
@@ -123,45 +122,28 @@
 		class="file-conversion-card inset-frame flex min-w-0 flex-col gap-4 p-5"
 		--file-type-accent={accent}
 	>
-		{#if currentConverter && (showPreparation || showPreparationError)}
+		{#if currentConverter && showPreparationError}
 			<div
 				class="absolute inset-0 flex items-center justify-center rounded-[inherit] bg-white px-4 text-center text-sm font-medium"
 			>
-				{#if showPreparation}
-					<div
-						class="flex flex-col items-center gap-2.5"
-						role="status"
-					>
-						<LoaderCircleIcon
-							class="size-5 shrink-0 text-accent motion-safe:animate-spin"
-							aria-hidden="true"
-						/>
-						{currentConverter.status === "downloading"
-							? m["convert.status.downloading_conversion_files"]()
-							: m["convert.status.preparing_conversion"]()}
-					</div>
-				{:else}
-					<div class="flex flex-col items-center gap-5">
-						<p class="text-stone-600" role="alert">
-							{currentConverter.loadFailure === "download-timeout"
+				<div class="flex flex-col items-center gap-5">
+					<p class="text-stone-600" role="alert">
+						{currentConverter.loadFailure === "download-timeout"
+							? m["convert.errors.preparation_download_timeout"]()
+							: currentConverter.loadFailure === "download"
 								? m[
-										"convert.errors.preparation_download_timeout"
+										"convert.errors.preparation_download_failed"
 									]()
-								: currentConverter.loadFailure === "download"
-									? m[
-											"convert.errors.preparation_download_failed"
-										]()
-									: m["convert.errors.preparation_failed"]()}
-						</p>
-						<button
-							class="btn !h-9 gap-1.5 border border-[--border-accent-subtle] !px-3.5 text-sm"
-							onclick={() => currentConverter.init()}
-						>
-							<RotateCwIcon class="size-3.5" aria-hidden="true" />
-							{m["convert.status.retry_preparation"]()}
-						</button>
-					</div>
-				{/if}
+								: m["convert.errors.preparation_failed"]()}
+					</p>
+					<button
+						class="btn !h-9 gap-1.5 border border-[--border-accent-subtle] !px-3.5 text-sm"
+						onclick={() => currentConverter.init()}
+					>
+						<RotateCwIcon class="size-3.5" aria-hidden="true" />
+						{m["convert.status.retry_preparation"]()}
+					</button>
+				</div>
 			</div>
 			<div class="absolute right-5 top-5">
 				{@render removeFile()}
@@ -208,7 +190,6 @@
 						class="flex size-8 shrink-0 items-center justify-center"
 						role="status"
 						aria-label={m["convert.status.preparing_conversion"]()}
-						title={m["convert.status.preparing_conversion"]()}
 					>
 						<LoaderCircleIcon
 							class="size-5 text-accent motion-safe:animate-spin"

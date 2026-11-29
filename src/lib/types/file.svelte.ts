@@ -512,12 +512,7 @@ export class VertFile {
 				});
 			} else if (!this.cancelled) {
 				this.cancelled = true;
-				ToastManager.add({
-					type: "error",
-					message: m["convert.errors.converter_fallback.all_failed"]({
-						filename: this.file.name,
-					}),
-				});
+				// toastErr already showed the failure; avoid a second notification.
 			}
 
 			await this.result?.dispose();
@@ -710,24 +705,11 @@ export class VertFile {
 			toastMsg = castedErr;
 		}
 
-		// ToastManager.add({
-		// 	type: "error",
-		// 	message:
-		// 		typeof toastMsg === "string"
-		// 			? m["workers.errors.general"]({
-		// 					file: this.file.name,
-		// 					message: toastMsg,
-		// 				})
-		// 			: toastMsg,
-		// });
-
 		if (typeof toastMsg === "string") {
+			error(["file", "convert"], `${this.file.name}: ${toastMsg}`);
 			ToastManager.add({
 				type: "error",
-				message: m["workers.errors.general"]({
-					file: this.file.name,
-					message: toastMsg,
-				}),
+				message: m["workers.errors.general"](),
 			});
 		} else {
 			ToastManager.add({
