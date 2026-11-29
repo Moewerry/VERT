@@ -68,6 +68,7 @@
 				"files": "Clear files",
 				"completed": "Clear completed",
 				"failed": "Clear failed",
+				"unprocessable": "Clear unprocessable files",
 				"all": "Clear all",
 				"error": "An error occurred while clearing files."
 			},

@@ -559,24 +559,26 @@
 				{m["convert.dropdown.fallback"]()}
 			</div>
 		{/if}
-		<!-- available categories -->
-		<div class="format-categories flex items-center justify-between">
-			{#each filteredData.categories as category (category)}
-				<button
-					class={clsx(
-						"hover:text-muted/20 flex-grow border-b-2 pb-2 text-lg capitalize",
-						currentCategory === category
-							? "border-b-accent text-accent"
-							: "border-b-separator text-muted",
-					)}
-					aria-pressed={currentCategory === category}
-					onclick={() => selectCategory(category)}
-				>
-					<!-- eslint-disable-next-line @typescript-eslint/no-explicit-any -->
-					{(m as any)[`convert.dropdown.${category}`]?.()}
-				</button>
-			{/each}
-		</div>
+		{#if filteredData.categories.length > 1}
+			<!-- available categories -->
+			<div class="format-categories flex items-center justify-between">
+				{#each filteredData.categories as category (category)}
+					<button
+						class={clsx(
+							"hover:text-muted/20 flex-grow border-b-2 pb-2 text-lg capitalize",
+							currentCategory === category
+								? "border-b-accent text-accent"
+								: "border-b-separator text-muted",
+						)}
+						aria-pressed={currentCategory === category}
+						onclick={() => selectCategory(category)}
+					>
+						<!-- eslint-disable-next-line @typescript-eslint/no-explicit-any -->
+						{(m as any)[`convert.dropdown.${category}`]?.()}
+					</button>
+				{/each}
+			</div>
+		{/if}
 		<!-- available formats -->
 		<div use:animateHeight>
 			{#key currentCategory}

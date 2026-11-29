@@ -69,6 +69,7 @@
 				"files": "清理文件",
 				"completed": "清理已完成的文件",
 				"failed": "清理失败的文件",
+				"unprocessable": "清理无法解析或处理的文件",
 				"all": "清理全部文件",
 				"error": "清理文件时出错。"
 			},
@@ -256,7 +257,7 @@
 			},
 			"cache": {
 				"title": "缓存管理",
-				"description": "我们在浏览器中缓存转换器文件，这样你就不必每次都重新下载，从而提高性能并减少数据使用。",
+				"description": "保存转换所需的文件，下次使用不用重复下载。",
 				"refresh_cache": "刷新缓存",
 				"clear_cache": "清除缓存",
 				"files_cached": "{size}（{count}个文件）",
@@ -268,7 +269,7 @@
 			},
 			"site_data": {
 				"title": "网站数据管理",
-				"description": "清除所有网站数据，包括设置和缓存文件，将 VERT 重置为默认状态并重新加载页面。",
+				"description": "恢复默认设置，清除本网站保存的数据，不会删除电脑里的文件。",
 				"clear_all_data": "清除所有网站数据",
 				"clear_all_data_confirm_title": "清除所有网站数据？",
 				"clear_all_data_confirm": "这将重置所有设置和缓存，然后重新加载页面。此操作无法撤消。",

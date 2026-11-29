@@ -18,6 +18,8 @@ import PQueue from "p-queue";
 import sanitizeHtml from "sanitize-html";
 import { get, readable, writable } from "svelte/store";
 
+export type ClearFileStatus = "completed" | "failed" | "unprocessable" | "all";
+
 class Files {
 	public files = $state<VertFile[]>([]);
 	public queueRunning = $state(false);
@@ -38,12 +40,43 @@ class Files {
 		await Promise.all([...this.files].map((file) => this.remove(file)));
 	}
 
-	public async clear(status: "completed" | "failed" | "all"): Promise<void> {
+	private matchesClearStatus(
+		file: VertFile,
+		status: ClearFileStatus,
+	): boolean {
+		if (status === "all") return true;
+		if (file.processing) return false;
+
+		switch (status) {
+			case "completed":
+				return !!file.result;
+			case "failed":
+				return file.failed;
+			case "unprocessable":
+				return (
+					!file.result &&
+					!file.isConverting &&
+					this.cannotProcess(file)
+				);
+		}
+	}
+
+	private cannotProcess(file: VertFile): boolean {
+		if (file.isLarge() || file.converters.length === 0) return true;
+		if (file.to && file.canConvertTo(file.to)) return false;
+
+		return !Object.values(categories).some(({ formats }) =>
+			formats.some((format) => file.canConvertTo(format)),
+		);
+	}
+
+	public canClear(status: ClearFileStatus): boolean {
+		return this.files.some((file) => this.matchesClearStatus(file, status));
+	}
+
+	public async clear(status: ClearFileStatus): Promise<void> {
 		const matches = this.files.filter((file) =>
-			status === "all"
-				? true
-				: !file.processing &&
-					(status === "completed" ? !!file.result : file.failed),
+			this.matchesClearStatus(file, status),
 		);
 		await Promise.all(matches.map((file) => this.remove(file)));
 	}

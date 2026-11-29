@@ -144,7 +144,6 @@
 	{/if}
 </svelte:head>
 
-<!-- FIXME: if user resizes between desktop/mobile, highlight of page disappears (only shows on original size) -->
 <div
 	class="flex h-full min-h-screen w-full flex-col overflow-x-clip md:overflow-x-hidden"
 	ondrop={dropFiles}

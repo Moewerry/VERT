@@ -2,12 +2,12 @@
 	import { afterNavigate } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
-	import Logo from "#lib/components/visual/svg/Logo.svelte";
 	import { m } from "#lib/paraglide/messages";
 	import { files } from "#lib/store/index.svelte";
-	import { HouseIcon, MenuIcon } from "@lucide/svelte";
+	import { MenuIcon } from "@lucide/svelte";
+	import Home from "#lib/components/visual/svg/Home.svelte";
+	import Logo from "#lib/components/visual/svg/Logo.svelte";
 	import { onMount } from "svelte";
-	import MobileLogo from "../MobileLogo.svelte";
 	import { navigationItems } from "./items";
 
 	let drawer: HTMLDialogElement;
@@ -71,9 +71,8 @@
 	class="pointer-events-none sticky top-0 z-30 px-4 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden"
 >
 	<div
-		class="mx-auto flex max-w-[40rem] items-center justify-between [&>*]:pointer-events-auto"
+		class="mx-auto flex max-w-[40rem] items-center justify-end [&>*]:pointer-events-auto"
 	>
-		<MobileLogo />
 		<button
 			type="button"
 			aria-label={m["navbar.open_menu"]()}
@@ -91,7 +90,7 @@
 
 <dialog
 	id="mobile-navigation"
-	aria-labelledby="mobile-navigation-title"
+	aria-label={m["navbar.navigation"]()}
 	bind:this={drawer}
 	class:closing={!!closingAnimation}
 	onclose={() => (menuOpen = drawer.open)}
@@ -105,16 +104,18 @@
 	class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(19rem,84vw)] max-w-none overflow-y-auto overscroll-contain border-0 bg-panel text-foreground md:hidden"
 >
 	<div
-		class="flex min-h-full flex-col px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]"
+		class="flex min-h-full flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))]"
 	>
-		<h2
-			id="mobile-navigation-title"
-			class="mb-4 flex h-12 shrink-0 items-center px-2 text-accent"
-		>
-			<span class="sr-only">VERT</span>
-			<span class="h-4 w-12" aria-hidden="true"><Logo /></span>
-		</h2>
-
+		<div class="mb-6 flex items-center">
+			<a
+				href={resolve("/")}
+				aria-label="VERT"
+				onclick={closeMenu}
+				class="flex h-12 w-20 items-center justify-center rounded-xl bg-accent text-on-accent hover:bg-accent-alt active:bg-accent-alt"
+			>
+				<span class="h-4 w-14" aria-hidden="true"><Logo /></span>
+			</a>
+		</div>
 		<nav
 			aria-label={m["navbar.navigation"]()}
 			class="flex flex-1 flex-col gap-2"
@@ -128,7 +129,7 @@
 					aria-current={item.activeMatch(page.url.pathname)
 						? "page"
 						: undefined}
-					class="menu-link text-foreground"
+					class="menu-link"
 					onclick={closeMenu}
 				>
 					<Icon size={20} aria-hidden="true" class="shrink-0" />
@@ -149,10 +150,12 @@
 				href="https://example.com/"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="menu-link text-foreground"
+				class="menu-link"
 				onclick={closeMenu}
 			>
-				<HouseIcon size={20} aria-hidden="true" class="shrink-0" />
+				<span class="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5" aria-hidden="true">
+					<Home />
+				</span>
 				<span class="min-w-0 flex-1 break-words"
 					>{m["navbar.back"]()}</span
 				>
@@ -195,10 +198,10 @@
 	}
 
 	.menu-link {
-		@apply flex min-h-11 items-center gap-3 rounded-xl bg-button px-4 py-2 hover:bg-panel-highlight active:bg-panel-highlight;
+		@apply flex min-h-11 items-center gap-3 rounded-xl bg-[--bg-nav-item] px-4 py-2 text-foreground hover:bg-panel-highlight active:bg-panel-highlight;
 	}
 
 	.menu-link[aria-current="page"] {
-		@apply bg-panel-highlight text-accent;
+		@apply bg-panel-highlight font-bold text-accent;
 	}
 </style>

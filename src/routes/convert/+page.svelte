@@ -105,7 +105,7 @@
 				position="bottom"
 			>
 				<span
-					class="file-type-tile flex size-8 items-center justify-center rounded-lg"
+					class="flex size-8 items-center justify-center"
 				>
 					<Icon size="18" />
 				</span>
@@ -228,7 +228,7 @@
 								/>
 							{:else}
 								<div
-									class="file-type-tile flex h-full w-full items-center justify-center"
+									class="file-preview flex h-full w-full items-center justify-center"
 								>
 									<PreviewIcon size="56" />
 								</div>
@@ -324,6 +324,15 @@
 </div>
 
 <style>
+	.file-preview {
+		color: var(--fg-on-accent);
+		background: linear-gradient(
+			145deg,
+			color-mix(in srgb, var(--file-type-accent) 18%, white),
+			color-mix(in srgb, var(--file-type-accent) 42%, white)
+		);
+	}
+
 	.conversion-items :global(.file-conversion-card) {
 		background-color: #ffffff;
 	}

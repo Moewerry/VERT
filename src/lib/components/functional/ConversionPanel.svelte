@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { effects, files, isMobile } from "#lib/store/index.svelte";
+	import {
+		effects,
+		files,
+		isMobile,
+		type ClearFileStatus,
+	} from "#lib/store/index.svelte";
 	import {
 		FolderArchiveIcon,
 		RefreshCwIcon,
@@ -22,10 +27,6 @@
 	const converting = $derived(
 		files.queueRunning || files.files.some((file) => file.processing),
 	);
-	const hasFailed = $derived(
-		files.files.some((file) => file.failed && !file.processing),
-	);
-
 	const length = $derived(files.files.length);
 	const progress = $derived(files.files.filter((f) => f.result).length);
 	const manyFiles = $derived(files.files.length > 50);
@@ -55,7 +56,7 @@
 			: "";
 	});
 
-	async function clearFiles(status: "completed" | "failed" | "all") {
+	async function clearFiles(status: ClearFileStatus) {
 		try {
 			await files.clear(status);
 		} catch (err) {
@@ -78,8 +79,13 @@
 		},
 		{
 			label: m["convert.panel.clear.failed"](),
-			disabled: !hasFailed,
+			disabled: !files.canClear("failed"),
 			onSelect: () => void clearFiles("failed"),
+		},
+		{
+			label: m["convert.panel.clear.unprocessable"](),
+			disabled: !files.canClear("unprocessable"),
+			onSelect: () => void clearFiles("unprocessable"),
 		},
 		{
 			label: m["convert.panel.clear.all"](),
@@ -153,7 +159,7 @@
 				ariaLabel={m["convert.panel.clear.files"]()}
 				disabled={files.files.length === 0}
 				buttonClass={clsx(
-					"btn gap-1.5 px-2 text-sm md:gap-3 md:p-4 md:text-base",
+					"btn w-full gap-1.5 px-2 text-sm md:w-auto md:gap-3 md:p-4 md:text-base",
 					!$effects && "!scale-100",
 				)}
 			>

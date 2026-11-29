@@ -54,6 +54,10 @@
 	--bg-panel-highlight: #fff6de;
 	--bg-separator: #eee6da;
 	--bg-button: var(--bg-panel-highlight);
+	--bg-data-control: #fffaed;
+	--bg-data-action: #f3f4f6;
+	--fg-data-action: #60656f;
+	--bg-nav-item: #f3f4f6;
 	--bg-gradient-from: #fff0cb;
 	--bg-upload: #fffdf8;
 
@@ -86,6 +90,10 @@
 	--bg-panel-highlight: #3f3525;
 	--bg-separator: #41413e;
 	--bg-button: #343432;
+	--bg-data-control: var(--bg-button);
+	--bg-data-action: #343434;
+	--fg-data-action: #c3c5ca;
+	--bg-nav-item: var(--bg-button);
 	--bg-gradient-from: #2c261e;
 	--bg-upload: #473c2b;
 
@@ -240,7 +248,8 @@ body {
 		@apply text-disabled;
 	}
 
-	input[type="text"]:focus {
+	input[type="text"]:focus,
+	input[type="number"]:focus {
 		outline: 2px solid var(--focus-ring);
 		outline-offset: -2px;
 	}

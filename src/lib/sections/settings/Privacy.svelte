@@ -190,7 +190,7 @@
 		<h2 class="text-2xl font-bold">
 			<ChartColumnIcon
 				size="40"
-				class="-mt-1 mr-2 inline-block rounded-full bg-blue-200 p-2 text-on-accent"
+				class="-mt-1 mr-2 inline-block rounded-full bg-accent p-2 text-on-accent"
 			/>
 			{m["settings.privacy.title"]()}
 		</h2>
@@ -260,16 +260,16 @@
 				</div>
 
 				<div class="grid grid-cols-2 gap-4">
-					<div class="rounded-lg border border-[--border-accent-subtle] bg-button p-4">
-						<div class="text-sm text-muted">
+					<div class="rounded-lg bg-[--bg-data-control] p-4">
+						<div class="text-sm text-accent">
 							{m["settings.privacy.cache.total_size"]()}
 						</div>
-						<div class="flex items-center gap-2 text-lg font-bold">
-							{#if isLoadingCache}
+						<div class="flex items-center gap-2 text-lg font-bold text-accent">
+							{#if isLoadingCache && !cacheInfo}
 								<RefreshCwIcon size="16" class="animate-spin" />
 								{m["settings.privacy.cache.loading_cache"]()}
 							{:else}
-								<span class="text-accent">
+								<span>
 									{cacheInfo
 										? swManager.formatSize(cacheInfo.totalSize)
 										: "0 B"}
@@ -277,12 +277,12 @@
 							{/if}
 						</div>
 					</div>
-					<div class="rounded-lg border border-[--border-accent-subtle] bg-button p-4">
-						<div class="text-sm text-muted">
+					<div class="rounded-lg bg-[--bg-data-control] p-4">
+						<div class="text-sm text-accent">
 							{m["settings.privacy.cache.files_cached_label"]()}
 						</div>
-						<div class="flex items-center gap-2 text-lg font-bold">
-							{#if isLoadingCache}
+						<div class="flex items-center gap-2 text-lg font-bold text-accent">
+							{#if isLoadingCache && !cacheInfo}
 								<RefreshCwIcon size="16" class="animate-spin" />
 								{m["settings.privacy.cache.loading_cache"]()}
 							{:else}
@@ -296,7 +296,7 @@
 					<button
 						onclick={loadCacheInfo}
 						class={clsx(
-							"btn flex flex-1 items-center justify-center rounded-lg border border-[--border-accent-subtle] px-2 py-2 max-md:text-sm md:p-4",
+							"btn data-action flex flex-1 items-center justify-center rounded-lg px-2 py-2 max-md:text-sm md:p-4",
 							!$effects && "!scale-100",
 						)}
 						disabled={isLoadingCache || isClearingData}
@@ -309,7 +309,7 @@
 					<button
 						onclick={clearCache}
 						class={clsx(
-							"btn flex flex-1 items-center justify-center rounded-lg border border-[--border-accent-subtle] px-2 py-2 max-md:text-sm md:p-4",
+							"btn data-action flex flex-1 items-center justify-center rounded-lg px-2 py-2 max-md:text-sm md:p-4",
 							!$effects && "!scale-100",
 						)}
 						disabled={isLoadingCache || isClearingData}
@@ -336,7 +336,7 @@
 				<button
 					onclick={clearAllData}
 					class={clsx(
-						"btn flex w-full items-center justify-center rounded-lg border border-[--border-accent-subtle] px-2 py-2 max-md:text-sm md:p-4",
+						"btn data-action flex w-full items-center justify-center rounded-lg px-2 py-2 max-md:text-sm md:p-4",
 						!$effects && "!scale-100",
 					)}
 					disabled={isClearingData}
@@ -350,3 +350,14 @@
 		</div>
 	</div></Panel
 >
+
+<style>
+	.data-action {
+		background-color: var(--bg-data-action);
+		color: var(--fg-data-action);
+	}
+
+	.data-action:hover {
+		background-color: color-mix(in srgb, var(--bg-data-action) 90%, var(--fg-data-action));
+	}
+</style>
