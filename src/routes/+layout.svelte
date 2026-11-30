@@ -100,7 +100,7 @@
 	});
 
 	$effect(() => {
-		if (!enablePlausible && browser) {
+		if (PUB_PLAUSIBLE_URL && !enablePlausible && browser) {
 			// reset pushState on opt-out so that plausible stops firing events on page navigation
 			history.pushState = History.prototype.pushState;
 		}

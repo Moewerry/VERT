@@ -10,7 +10,7 @@ services:
                 PUB_HOSTNAME: "localhost:80"
                 PUB_PLAUSIBLE_URL: ""
                 PUB_ENV: "production"
-                PUB_DISABLE_ALL_EXTERNAL_REQUESTS: "true"
+                PUB_DISABLE_ALL_EXTERNAL_REQUESTS: "false"
         restart: unless-stopped
         ports:
             - "80:80"
