@@ -118,7 +118,7 @@
 </script>
 
 <svelte:head>
-	<title>VERT｜本地文件转换</title>
+	<title>VERT｜全能文件转换</title>
 	<meta name="theme-color" content="#fffaf2" />
 	<meta name="title" content="{VERT_NAME} — 免费文件转换工具" />
 	<meta name="description" content={pageDescription} />

@@ -163,6 +163,9 @@
 				>
 			</a>
 		</nav>
+		<p class="mt-6 text-sm leading-relaxed text-muted">
+			{m["navbar.privacy_note"]()}
+		</p>
 	</div>
 </dialog>
 

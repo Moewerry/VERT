@@ -2,6 +2,7 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"navbar": {
 		"navigation": "菜单",
+		"privacy_note": "文件在浏览器内转换，无需上传到服务器",
 		"open_menu": "打开导航菜单",
 		"close_menu": "关闭导航菜单",
 		"back": "返回",
@@ -14,10 +15,10 @@
 	},
 	"upload": {
 		"title": "文件格式转换",
-		"subtitle": "在浏览器里转换图片、音频和文档，文件无需上传。",
+		"subtitle": "将上传的图片、音频、文档，一键转换成你想要的格式",
 		"uploader": {
-			"text": "拖放或点击以{action}",
-			"convert": "转换"
+			"text": "拖放或点击{action}",
+			"convert": "上传文件"
 		},
 		"cards": {
 			"title": "VERT 支持...",
