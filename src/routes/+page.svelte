@@ -150,7 +150,9 @@
 								defer
 							>
 								<div
-									class="md:h-40"
+									class={fileType === "image"
+										? "max-h-40 md:h-40 md:max-h-none"
+										: "md:h-40"}
 									bind:this={scrollContainers[i]}
 								>
 									<div
@@ -200,7 +202,8 @@
 							<!-- bottom blur if scrollable -->
 							{#if showBlur[i]}
 								<div
-									class="pointer-events-none absolute bottom-0 left-0 hidden h-10 w-full md:block"
+									class="pointer-events-none absolute bottom-0 left-0 h-10 w-full md:block"
+									class:hidden={fileType !== "image"}
 									style="background: linear-gradient(to top, var(--bg-panel), transparent 65%);"
 								></div>
 							{/if}

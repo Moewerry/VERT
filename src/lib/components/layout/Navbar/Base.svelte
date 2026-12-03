@@ -7,7 +7,7 @@
 	import { effects, files, goingLeft } from "#lib/store/index.svelte";
 	import clsx from "clsx";
 	import { quintOut } from "svelte/easing";
-	import AppCenter from "../../visual/svg/AppCenter.svelte";
+	import Home from "../../visual/svg/Home.svelte";
 	import Panel from "../../visual/Panel.svelte";
 	import { navigationItems } from "./items";
 
@@ -132,7 +132,7 @@
 		title={m["navbar.back"]()}
 		class="flex aspect-square h-full shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent hover:bg-accent-alt active:bg-accent-alt"
 	>
-		<AppCenter />
+		<Home />
 	</a>
 	<nav
 		aria-label={m["navbar.navigation"]()}
