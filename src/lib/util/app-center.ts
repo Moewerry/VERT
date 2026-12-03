@@ -11,8 +11,16 @@ export function returnToAppCenter(event: MouseEvent) {
 		return;
 
 	event.preventDefault();
-	// Preserve tabs with existing browsing history, such as search results.
-	if (window.history.length > 1) {
+	let fromAppCenter = false;
+	try {
+		fromAppCenter =
+			new URL(document.referrer).origin ===
+			new URL(APP_CENTER_URL).origin;
+	} catch {
+		// Direct visits and links that hide their referrer must keep their tab.
+	}
+
+	if (!fromAppCenter || window.history.length > 1) {
 		window.location.assign(APP_CENTER_URL);
 		return;
 	}
