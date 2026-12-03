@@ -68,6 +68,7 @@
 	};
 
 	let scrollContainers: HTMLElement[] = $state([]);
+	let contentHeights: number[] = $state([]);
 	// svelte-ignore state_referenced_locally
 	let showBlur = $state(Array(Object.keys(worker).length).fill(false));
 
@@ -151,9 +152,11 @@
 							>
 								<div
 									class={fileType === "image"
-										? "max-h-40 md:h-40 md:max-h-none"
+										? "max-md:max-h-[var(--mobile-image-height)] md:h-40"
 										: "md:h-40"}
+									style:--mobile-image-height={`${contentHeights[1] || 96}px`}
 									bind:this={scrollContainers[i]}
+									bind:clientHeight={contentHeights[i]}
 								>
 									<div
 										class="relative flex flex-col items-start md:items-center"
