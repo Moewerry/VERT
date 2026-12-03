@@ -9,6 +9,7 @@
 	import Logo from "#lib/components/visual/svg/Logo.svelte";
 	import { onMount } from "svelte";
 	import { navigationItems } from "./items";
+	import { APP_CENTER_URL, returnToAppCenter } from "#lib/util/app-center";
 
 	let drawer: HTMLDialogElement;
 	let mounted = $state(false);
@@ -147,11 +148,12 @@
 				</a>
 			{/each}
 			<a
-				href="https://example.com/"
-				target="_blank"
-				rel="noopener noreferrer"
+				href={APP_CENTER_URL}
 				class="menu-link"
-				onclick={closeMenu}
+				onclick={(event) => {
+					closeMenu();
+					returnToAppCenter(event);
+				}}
 			>
 				<span class="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5" aria-hidden="true">
 					<Home />

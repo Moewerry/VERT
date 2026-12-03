@@ -10,6 +10,7 @@
 	import Home from "../../visual/svg/Home.svelte";
 	import Panel from "../../visual/Panel.svelte";
 	import { navigationItems } from "./items";
+	import { APP_CENTER_URL, returnToAppCenter } from "#lib/util/app-center";
 
 	const items = $derived(
 		navigationItems.map((item) => ({
@@ -23,24 +24,6 @@
 		items.findIndex((i) => i.activeMatch(page.url.pathname)),
 	);
 
-	function returnToAppCenter(event: MouseEvent) {
-		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-			return;
-		event.preventDefault();
-		const url = "https://example.com/";
-		const appCenter = window.open(url, "_blank");
-		if (!appCenter) {
-			window.location.replace(url);
-			return;
-		}
-		appCenter.opener = null;
-		window.close();
-		// Continue in this tab when the browser prevents it from closing.
-		window.setTimeout(() => {
-			appCenter.close();
-			window.location.replace(url);
-		}, 150);
-	}
 
 	beforeNavigate((e) => {
 		const oldIndex = items.findIndex((i) =>
@@ -126,7 +109,7 @@
 
 <Panel class="inset-frame flex h-20 w-screen max-w-[778px] items-center gap-3">
 	<a
-		href="https://example.com/"
+		href={APP_CENTER_URL}
 		onclick={returnToAppCenter}
 		aria-label={m["navbar.back"]()}
 		title={m["navbar.back"]()}
