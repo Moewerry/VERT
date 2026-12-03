@@ -150,7 +150,7 @@
 								defer
 							>
 								<div
-									class="max-h-24 md:h-40 md:max-h-none"
+									class="md:h-40"
 									bind:this={scrollContainers[i]}
 								>
 									<div
@@ -200,7 +200,7 @@
 							<!-- bottom blur if scrollable -->
 							{#if showBlur[i]}
 								<div
-									class="pointer-events-none absolute bottom-0 left-0 h-10 w-full"
+									class="pointer-events-none absolute bottom-0 left-0 hidden h-10 w-full md:block"
 									style="background: linear-gradient(to top, var(--bg-panel), transparent 65%);"
 								></div>
 							{/if}

@@ -139,6 +139,12 @@
 	color-scheme: light;
 }
 
+html,
+body {
+	// Prevent browser pull-to-refresh while preserving normal vertical scrolling.
+	overscroll-behavior-y: none;
+}
+
 body {
 	@apply overflow-x-hidden font-body font-semibold text-foreground;
 	width: 100vw;

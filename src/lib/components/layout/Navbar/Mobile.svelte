@@ -5,7 +5,7 @@
 	import { m } from "#lib/paraglide/messages";
 	import { files } from "#lib/store/index.svelte";
 	import { MenuIcon } from "@lucide/svelte";
-	import Home from "#lib/components/visual/svg/Home.svelte";
+	import AppCenter from "#lib/components/visual/svg/AppCenter.svelte";
 	import Logo from "#lib/components/visual/svg/Logo.svelte";
 	import { onMount } from "svelte";
 	import { navigationItems } from "./items";
@@ -154,7 +154,7 @@
 				onclick={closeMenu}
 			>
 				<span class="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5" aria-hidden="true">
-					<Home />
+					<AppCenter />
 				</span>
 				<span class="min-w-0 flex-1 break-words"
 					>{m["navbar.back"]()}</span
