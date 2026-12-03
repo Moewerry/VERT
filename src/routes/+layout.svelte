@@ -2,6 +2,8 @@
 	import { onMount } from "svelte";
 	import { goto, beforeNavigate, afterNavigate } from "$app/navigation";
 	import { resolve } from "$app/paths";
+	import { page } from "$app/state";
+	import { rememberAppCenterReturn } from "#lib/util/app-center";
 
 	import { PUB_PLAUSIBLE_URL, PUB_HOSTNAME } from "$app/env/public";
 	import { DISABLE_ALL_EXTERNAL_REQUESTS, VERT_NAME } from "#lib/util/consts";
@@ -65,6 +67,14 @@
 	};
 
 	onMount(() => {
+		const cleanUrl = rememberAppCenterReturn();
+		if (cleanUrl)
+			void goto(cleanUrl, {
+				state: page.state,
+				shallow: true,
+				replace: true,
+			});
+
 		const now = new Date();
 		isAprilFools = now.getDate() === 1 && now.getMonth() === 3;
 

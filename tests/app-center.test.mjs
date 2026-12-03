@@ -14,90 +14,131 @@ const { outputText } = ts.transpileModule(source, {
 		target: ts.ScriptTarget.ES2022,
 	},
 });
+const token = "fdcbce52-e028-4f20-8eef-384faf48f298";
+const returnUrl = `https://example.com/apps/return?source=${token}`;
+const key = "vert.app-center.return";
 
 function environment({
-	referrer = "",
-	historyLength = 1,
-	canClose = false,
+	marker,
+	stored,
+	blockedStorage = false,
+	origin = "https://convert.example.com",
 } = {}) {
+	const url = new URL("/?keep=1#section", origin);
+	if (marker !== undefined) url.searchParams.set("app_center_return", marker);
 	const calls = [];
-	const timers = [];
-	const window = {
-		history: { length: historyLength },
-		closed: false,
-		location: {
-			assign: (url) => calls.push(["assign", url]),
-			replace: (url) => calls.push(["replace", url]),
+	const storage = new Map(stored ? [[key, stored]] : []);
+	const sessionStorage = {
+		getItem(k) {
+			if (blockedStorage) throw Error("blocked");
+			return storage.get(k) ?? null;
 		},
-		close() {
-			calls.push(["close"]);
-			this.closed = canClose;
+		setItem(k, v) {
+			if (blockedStorage) throw Error("blocked");
+			storage.set(k, v);
 		},
-		setTimeout: (fn) => timers.push(fn),
+		removeItem(k) {
+			if (blockedStorage) throw Error("blocked");
+			storage.delete(k);
+		},
 	};
 	const exports = {};
 	vm.runInNewContext(outputText, {
 		exports,
-		window,
-		document: { referrer },
 		URL,
+		sessionStorage,
+		window: {
+			location: {
+				href: url.href,
+				hostname: url.hostname,
+				assign: (url) => calls.push(url),
+			},
+		},
 	});
-	const click = (overrides = {}) =>
-		exports.returnToAppCenter({
-			button: 0,
-			preventDefault: () => calls.push(["preventDefault"]),
-			...overrides,
-		});
-	return { calls, click, flush: () => timers.forEach((fn) => fn()) };
+	return {
+		exports,
+		calls,
+		storage,
+		click: (overrides = {}) =>
+			exports.returnToAppCenter({
+				button: 0,
+				preventDefault() {},
+				...overrides,
+			}),
+	};
 }
 
-for (const [name, options] of [
-	["direct URL in a fresh tab", {}],
-	[
-		"search result with history",
-		{ referrer: "https://www.google.com/search?q=vert", historyLength: 2 },
-	],
-	[
-		"search result in a new tab",
-		{ referrer: "https://www.google.com/search?q=vert" },
-	],
-	["app center link hiding its referrer", { referrer: "" }],
-	[
-		"app center visit in an existing tab",
-		{ referrer: "https://example.com/apps", historyLength: 3 },
-	],
-	["lookalike referrer", { referrer: "https://example.com.example.com/apps" }],
-]) {
-	test(`${name} preserves the tab and navigates to the app center`, () => {
-		const env = environment(options);
-		env.click();
-		env.flush();
-		assert.deepEqual(env.calls, [
-			["preventDefault"],
-			["assign", "https://example.com/apps"],
-		]);
-	});
-}
-
-test("known app center tab closes when allowed", () => {
-	const env = environment({
-		referrer: "https://example.com/apps",
-		canClose: true,
-	});
+test("direct visits keep their tab, even with no browser history or referrer", () => {
+	const env = environment();
+	assert.equal(env.exports.rememberAppCenterReturn(), null);
 	env.click();
-	env.flush();
-	assert.deepEqual(env.calls, [["preventDefault"], ["close"]]);
+	assert.deepEqual(env.calls, ["https://example.com/apps"]);
 });
 
-test("blocked close falls back to the app center in the same tab", () => {
-	const env = environment({ referrer: "https://example.com/apps" });
+test("launch marker is captured and removed without losing query or hash", () => {
+	const env = environment({ marker: returnUrl });
+	assert.equal(
+		env.exports.rememberAppCenterReturn(),
+		"https://convert.example.com/?keep=1#section",
+	);
+	assert.equal(env.storage.get(key), returnUrl);
 	env.click();
-	env.flush();
-	assert.deepEqual(env.calls, [
-		["preventDefault"],
-		["close"],
-		["replace", "https://example.com/apps"],
-	]);
+	assert.deepEqual(env.calls, [returnUrl]);
+});
+
+test("reload or internal navigation retains the launch link", () => {
+	const env = environment({ stored: returnUrl });
+	env.exports.rememberAppCenterReturn();
+	env.click();
+	assert.deepEqual(env.calls, [returnUrl]);
+});
+
+test("blocked session storage still permits return during this visit", () => {
+	const env = environment({ marker: returnUrl, blockedStorage: true });
+	env.exports.rememberAppCenterReturn();
+	env.click();
+	assert.deepEqual(env.calls, [returnUrl]);
+});
+
+test("blocked storage on direct visit safely falls back", () => {
+	const env = environment({ blockedStorage: true });
+	env.click();
+	assert.deepEqual(env.calls, ["https://example.com/apps"]);
+});
+
+for (const marker of [
+	`https://evil.example/apps/return?source=${token}`,
+	`https://example.com.evil.example/apps/return?source=${token}`,
+	`https://example.com/account?source=${token}`,
+	`https://example.com/apps/return?source=invalid`,
+	`http://127.0.0.1:3000/apps/return?source=${token}`,
+	`https://user:password@example.com/apps/return?source=${token}`,
+	"javascript:alert(1)",
+]) {
+	test(`untrusted marker falls back and clears an old return link: ${marker}`, () => {
+		const env = environment({ marker, stored: returnUrl });
+		env.exports.rememberAppCenterReturn();
+		env.click();
+		assert.equal(env.storage.has(key), false);
+		assert.deepEqual(env.calls, ["https://example.com/apps"]);
+	});
+}
+
+test("local development can return to its local app center", () => {
+	const local = `http://127.0.0.1:3000/apps/return?source=${token}`;
+	const env = environment({ origin: "http://127.0.0.1:5240", marker: local });
+	env.exports.rememberAppCenterReturn();
+	env.click();
+	assert.deepEqual(env.calls, [local]);
+});
+
+test("unexpected return parameters cannot change its destination", () => {
+	const env = environment({
+		marker: `${returnUrl}&redirect=https://evil.example#fragment`,
+	});
+	env.exports.rememberAppCenterReturn();
+	env.click();
+	assert.deepEqual(env.calls, [returnUrl]);
 });
 
 for (const overrides of [
@@ -107,10 +148,9 @@ for (const overrides of [
 	{ altKey: true },
 	{ button: 1 },
 ]) {
-	test(`modified click keeps native link behavior: ${JSON.stringify(overrides)}`, () => {
+	test(`modified click retains native behavior: ${JSON.stringify(overrides)}`, () => {
 		const env = environment();
 		env.click(overrides);
-		env.flush();
 		assert.deepEqual(env.calls, []);
 	});
 }
