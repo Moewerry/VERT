@@ -4,6 +4,275 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light" />
+		<!-- Inline so the first paint does not depend on app scripts or images. -->
+		<style>
+			html {
+				background: #fffaf2;
+			}
+			#vert-boot {
+				display: none;
+			}
+			html.vert-booting,
+			html.vert-booting body {
+				overflow: hidden;
+			}
+			.vert-booting #vert-app {
+				visibility: hidden;
+			}
+			.vert-booting.vert-boot-ready #vert-app {
+				visibility: visible;
+			}
+			.vert-booting #vert-boot {
+				position: fixed;
+				inset: 0;
+				z-index: 2147483647;
+				display: grid;
+				place-content: center;
+				justify-items: center;
+				background: #fffaf2;
+				opacity: 1;
+				transition: opacity 240ms ease;
+			}
+			.vert-booting.vert-boot-ready #vert-boot {
+				opacity: 0;
+				pointer-events: none;
+			}
+			.vert-boot-scene {
+				position: relative;
+				width: min(44vw, 208px);
+				aspect-ratio: 1;
+			}
+			.vert-boot-scene::before {
+				content: "";
+				position: absolute;
+				inset: -18%;
+				border-radius: 50%;
+				background: radial-gradient(
+					circle,
+					#ffe5a0 0%,
+					#fff1d3 45%,
+					transparent 70%
+				);
+			}
+			.vert-boot-scene::after {
+				content: "";
+				position: absolute;
+				bottom: -17px;
+				left: 22%;
+				width: 56%;
+				height: 13px;
+				border-radius: 50%;
+				background: #624211;
+				filter: blur(7px);
+				opacity: 0.1;
+			}
+			.vert-boot-mark {
+				position: relative;
+				display: block;
+				width: 100%;
+				height: 100%;
+				overflow: visible;
+			}
+			/* Rear copies sit behind the tile; front copies cross over its face.
+             * Only the rear half is faster. Front motion and the 3s pause keep their durations. */
+			.vert-boot-left,
+			.vert-boot-right {
+				transform-box: view-box;
+				transform-origin: 0 0;
+				animation-duration: 9640ms, 9640ms;
+				animation-timing-function: linear, steps(1, end);
+				animation-iteration-count: infinite, infinite;
+				animation-fill-mode: both, both;
+			}
+			.vert-boot-left {
+				animation-name: vert-orbit-left, vert-front-left;
+			}
+			.vert-boot-left.vert-boot-rear {
+				animation-name: vert-orbit-left, vert-rear-left;
+			}
+			@keyframes vert-orbit-left {
+				0.000000000% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(180deg) translateY(-154px) rotate(-180deg)
+						scale(1, 2.27272727) scale(1.04)
+						translate(-73px, -102px);
+				}
+				9.336099585% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(270deg) translateY(-154px) rotate(-270deg)
+						scale(1, 2.27272727) scale(0.96)
+						translate(-73px, -102px);
+				}
+				16.804979253% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(360deg) translateY(-154px) rotate(-360deg)
+						scale(1, 2.27272727) scale(0.88)
+						translate(-73px, -102px);
+				}
+				24.273858921% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(450deg) translateY(-154px) rotate(-450deg)
+						scale(1, 2.27272727) scale(0.96)
+						translate(-73px, -102px);
+				}
+				33.609958506% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(540deg) translateY(-154px) rotate(-540deg)
+						scale(1, 2.27272727) scale(1.04)
+						translate(-73px, -102px);
+					animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+				}
+				41.908713693%,
+				77.178423237% {
+					transform: translate(73px, 102px) scale(1, 0.44)
+						rotate(540deg) translateY(-0px) rotate(-540deg)
+						scale(1, 2.27272727) scale(1) translate(-73px, -102px);
+					animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+				}
+				100% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(540deg) translateY(-154px) rotate(-540deg)
+						scale(1, 2.27272727) scale(1.04)
+						translate(-73px, -102px);
+				}
+			}
+			@keyframes vert-front-left {
+				0% {
+					visibility: visible;
+				}
+				9.336099585% {
+					visibility: hidden;
+				}
+				24.273858921%,
+				100% {
+					visibility: visible;
+				}
+			}
+			@keyframes vert-rear-left {
+				0% {
+					visibility: hidden;
+				}
+				9.336099585% {
+					visibility: visible;
+				}
+				24.273858921%,
+				100% {
+					visibility: hidden;
+				}
+			}
+			.vert-boot-right {
+				animation-name: vert-orbit-right, vert-front-right;
+			}
+			.vert-boot-right.vert-boot-rear {
+				animation-name: vert-orbit-right, vert-rear-right;
+			}
+			@keyframes vert-orbit-right {
+				0.000000000% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(140deg) translateY(-154px) rotate(-140deg)
+						scale(1, 2.27272727) scale(1.04)
+						translate(-125px, -93px);
+				}
+				14.983863532% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(270deg) translateY(-154px) rotate(-270deg)
+						scale(1, 2.27272727) scale(0.924444444)
+						translate(-125px, -93px);
+				}
+				19.709543568% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(320deg) translateY(-154px) rotate(-320deg)
+						scale(1, 2.27272727) scale(0.88)
+						translate(-125px, -93px);
+				}
+				31.996311664% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(450deg) translateY(-154px) rotate(-450deg)
+						scale(1, 2.27272727) scale(0.995555556)
+						translate(-125px, -93px);
+				}
+				37.759336100% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(500deg) translateY(-154px) rotate(-500deg)
+						scale(1, 2.27272727) scale(1.04)
+						translate(-125px, -93px);
+					animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+				}
+				46.058091286%,
+				77.178423237% {
+					transform: translate(125px, 93px) scale(1, 0.44)
+						rotate(500deg) translateY(-0px) rotate(-500deg)
+						scale(1, 2.27272727) scale(1) translate(-125px, -93px);
+					animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+				}
+				100% {
+					transform: translate(96px, 96px) scale(1, 0.44)
+						rotate(500deg) translateY(-154px) rotate(-500deg)
+						scale(1, 2.27272727) scale(1.04)
+						translate(-125px, -93px);
+				}
+			}
+			@keyframes vert-front-right {
+				0% {
+					visibility: visible;
+				}
+				14.983863532% {
+					visibility: hidden;
+				}
+				31.996311664%,
+				100% {
+					visibility: visible;
+				}
+			}
+			@keyframes vert-rear-right {
+				0% {
+					visibility: hidden;
+				}
+				14.983863532% {
+					visibility: visible;
+				}
+				31.996311664%,
+				100% {
+					visibility: hidden;
+				}
+			}
+		</style>
+		<script>
+			(() => {
+				const root = document.documentElement;
+				const started = performance.now();
+				root.classList.add("vert-booting");
+				let dismissed = false;
+				let finishTimer;
+				const remove = () => {
+					root.classList.remove("vert-booting", "vert-boot-ready");
+					document.getElementById("vert-boot")?.remove();
+				};
+				const finish = () => {
+					if (dismissed) return;
+					dismissed = true;
+					clearTimeout(watchdog);
+					finishTimer = setTimeout(
+						() => {
+							root.classList.add("vert-boot-ready");
+							setTimeout(remove, 260);
+						},
+						Math.max(0, 650 - (performance.now() - started)),
+					);
+				};
+				// Reveal the prerendered page even if app startup fails.
+				const watchdog = setTimeout(finish, 15000);
+				window.addEventListener("vert:ready", finish, { once: true });
+				window.addEventListener("pageshow", (event) => {
+					if (event.persisted) {
+						dismissed = true;
+						clearTimeout(watchdog);
+						clearTimeout(finishTimer);
+						remove();
+					}
+				});
+			})();
+		</script>
 		<link
 			rel="icon"
 			type="image/png"
@@ -30,6 +299,50 @@
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
-		<div style="display: contents">%sveltekit.body%</div>
+		<div
+			id="vert-boot"
+			role="status"
+			aria-label="页面正在加载"
+			aria-live="polite"
+		>
+			<div class="vert-boot-scene" aria-hidden="true">
+				<svg
+					class="vert-boot-mark"
+					viewBox="0 0 192 192"
+					fill="none"
+					xmlns="http://www.w3.org/2000/svg"
+				>
+					<path
+						class="vert-boot-left vert-boot-rear"
+						d="M44 49H69L102 155H78Z"
+						fill="#30260e"
+					/>
+					<path
+						class="vert-boot-right vert-boot-rear"
+						d="M123 49H148L120 137L102 120Z"
+						fill="#30260e"
+					/>
+					<rect
+						x="2"
+						y="2"
+						width="188"
+						height="188"
+						rx="23"
+						fill="#ffce55"
+					/>
+					<path
+						class="vert-boot-left"
+						d="M44 49H69L102 155H78Z"
+						fill="#30260e"
+					/>
+					<path
+						class="vert-boot-right"
+						d="M123 49H148L120 137L102 120Z"
+						fill="#30260e"
+					/>
+				</svg>
+			</div>
+		</div>
+		<div id="vert-app" style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

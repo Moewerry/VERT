@@ -89,6 +89,12 @@
 		window.addEventListener("paste", handlePaste);
 
 		Settings.instance.load();
+		// Allow the mounted page to paint before dismissing the HTML boot screen.
+		let readyFrame = requestAnimationFrame(() => {
+			readyFrame = requestAnimationFrame(() => {
+				window.dispatchEvent(new Event("vert:ready"));
+			});
+		});
 
 		// detect if insecure context
 		if (!window.isSecureContext) {
@@ -104,6 +110,7 @@
 		}
 
 		return () => {
+			cancelAnimationFrame(readyFrame);
 			window.removeEventListener("paste", handlePaste);
 			window.removeEventListener("resize", handleResize);
 		};
