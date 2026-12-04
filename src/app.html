@@ -73,6 +73,35 @@
 				height: 100%;
 				overflow: visible;
 			}
+			.vert-boot-track {
+				position: absolute;
+				top: calc(100% + 40px);
+				left: 50%;
+				width: 112px;
+				height: 4px;
+				overflow: hidden;
+				border-radius: 999px;
+				background: #eee3ce;
+				transform: translateX(-50%);
+			}
+			.vert-boot-track::after {
+				content: "";
+				display: block;
+				width: 40%;
+				height: 100%;
+				border-radius: inherit;
+				background: var(--accent, #ffc94f);
+				animation: vert-boot-loading 1600ms cubic-bezier(0.4, 0, 0.2, 1)
+					infinite;
+			}
+			@keyframes vert-boot-loading {
+				from {
+					transform: translateX(-100%);
+				}
+				to {
+					transform: translateX(250%);
+				}
+			}
 		</style>
 		<script>
 			(() => {
@@ -160,6 +189,7 @@
 					<path d="M44 49H69L102 155H78Z" fill="#30260e" />
 					<path d="M123 49H148L120 137L102 120Z" fill="#30260e" />
 				</svg>
+				<div class="vert-boot-track" aria-hidden="true"></div>
 			</div>
 		</div>
 		<div id="vert-app" style="display: contents">%sveltekit.body%</div>
