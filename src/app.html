@@ -39,7 +39,7 @@
 			}
 			.vert-boot-scene {
 				position: relative;
-				width: min(44vw, 208px);
+				width: min(56vw, 240px);
 				aspect-ratio: 1;
 			}
 			.vert-boot-scene::before {
@@ -72,169 +72,6 @@
 				width: 100%;
 				height: 100%;
 				overflow: visible;
-			}
-			/* Rear copies sit behind the tile; front copies cross over its face.
-             * Only the rear half is faster. Front motion and the 3s pause keep their durations. */
-			.vert-boot-left,
-			.vert-boot-right {
-				transform-box: view-box;
-				transform-origin: 0 0;
-				animation-duration: 9640ms, 9640ms;
-				animation-timing-function: linear, steps(1, end);
-				animation-iteration-count: infinite, infinite;
-				animation-fill-mode: both, both;
-			}
-			.vert-boot-left {
-				animation-name: vert-orbit-left, vert-front-left;
-			}
-			.vert-boot-left.vert-boot-rear {
-				animation-name: vert-orbit-left, vert-rear-left;
-			}
-			@keyframes vert-orbit-left {
-				0.000000000% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(180deg) translateY(-154px) rotate(-180deg)
-						scale(1, 2.27272727) scale(1.04)
-						translate(-73px, -102px);
-				}
-				9.336099585% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(270deg) translateY(-154px) rotate(-270deg)
-						scale(1, 2.27272727) scale(0.96)
-						translate(-73px, -102px);
-				}
-				16.804979253% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(360deg) translateY(-154px) rotate(-360deg)
-						scale(1, 2.27272727) scale(0.88)
-						translate(-73px, -102px);
-				}
-				24.273858921% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(450deg) translateY(-154px) rotate(-450deg)
-						scale(1, 2.27272727) scale(0.96)
-						translate(-73px, -102px);
-				}
-				33.609958506% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(540deg) translateY(-154px) rotate(-540deg)
-						scale(1, 2.27272727) scale(1.04)
-						translate(-73px, -102px);
-					animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-				}
-				41.908713693%,
-				77.178423237% {
-					transform: translate(73px, 102px) scale(1, 0.44)
-						rotate(540deg) translateY(-0px) rotate(-540deg)
-						scale(1, 2.27272727) scale(1) translate(-73px, -102px);
-					animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-				}
-				100% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(540deg) translateY(-154px) rotate(-540deg)
-						scale(1, 2.27272727) scale(1.04)
-						translate(-73px, -102px);
-				}
-			}
-			@keyframes vert-front-left {
-				0% {
-					visibility: visible;
-				}
-				9.336099585% {
-					visibility: hidden;
-				}
-				24.273858921%,
-				100% {
-					visibility: visible;
-				}
-			}
-			@keyframes vert-rear-left {
-				0% {
-					visibility: hidden;
-				}
-				9.336099585% {
-					visibility: visible;
-				}
-				24.273858921%,
-				100% {
-					visibility: hidden;
-				}
-			}
-			.vert-boot-right {
-				animation-name: vert-orbit-right, vert-front-right;
-			}
-			.vert-boot-right.vert-boot-rear {
-				animation-name: vert-orbit-right, vert-rear-right;
-			}
-			@keyframes vert-orbit-right {
-				0.000000000% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(140deg) translateY(-154px) rotate(-140deg)
-						scale(1, 2.27272727) scale(1.04)
-						translate(-125px, -93px);
-				}
-				14.983863532% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(270deg) translateY(-154px) rotate(-270deg)
-						scale(1, 2.27272727) scale(0.924444444)
-						translate(-125px, -93px);
-				}
-				19.709543568% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(320deg) translateY(-154px) rotate(-320deg)
-						scale(1, 2.27272727) scale(0.88)
-						translate(-125px, -93px);
-				}
-				31.996311664% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(450deg) translateY(-154px) rotate(-450deg)
-						scale(1, 2.27272727) scale(0.995555556)
-						translate(-125px, -93px);
-				}
-				37.759336100% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(500deg) translateY(-154px) rotate(-500deg)
-						scale(1, 2.27272727) scale(1.04)
-						translate(-125px, -93px);
-					animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-				}
-				46.058091286%,
-				77.178423237% {
-					transform: translate(125px, 93px) scale(1, 0.44)
-						rotate(500deg) translateY(-0px) rotate(-500deg)
-						scale(1, 2.27272727) scale(1) translate(-125px, -93px);
-					animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-				}
-				100% {
-					transform: translate(96px, 96px) scale(1, 0.44)
-						rotate(500deg) translateY(-154px) rotate(-500deg)
-						scale(1, 2.27272727) scale(1.04)
-						translate(-125px, -93px);
-				}
-			}
-			@keyframes vert-front-right {
-				0% {
-					visibility: visible;
-				}
-				14.983863532% {
-					visibility: hidden;
-				}
-				31.996311664%,
-				100% {
-					visibility: visible;
-				}
-			}
-			@keyframes vert-rear-right {
-				0% {
-					visibility: hidden;
-				}
-				14.983863532% {
-					visibility: visible;
-				}
-				31.996311664%,
-				100% {
-					visibility: hidden;
-				}
 			}
 		</style>
 		<script>
@@ -312,16 +149,6 @@
 					fill="none"
 					xmlns="http://www.w3.org/2000/svg"
 				>
-					<path
-						class="vert-boot-left vert-boot-rear"
-						d="M44 49H69L102 155H78Z"
-						fill="#30260e"
-					/>
-					<path
-						class="vert-boot-right vert-boot-rear"
-						d="M123 49H148L120 137L102 120Z"
-						fill="#30260e"
-					/>
 					<rect
 						x="2"
 						y="2"
@@ -330,16 +157,8 @@
 						rx="23"
 						fill="#ffce55"
 					/>
-					<path
-						class="vert-boot-left"
-						d="M44 49H69L102 155H78Z"
-						fill="#30260e"
-					/>
-					<path
-						class="vert-boot-right"
-						d="M123 49H148L120 137L102 120Z"
-						fill="#30260e"
-					/>
+					<path d="M44 49H69L102 155H78Z" fill="#30260e" />
+					<path d="M123 49H148L120 137L102 120Z" fill="#30260e" />
 				</svg>
 			</div>
 		</div>
