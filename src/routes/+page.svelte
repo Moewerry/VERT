@@ -104,6 +104,11 @@
 			<p class="text-balance text-lg font-normal text-muted md:text-xl">
 				{m["upload.subtitle"]()}
 			</p>
+			<p
+				class="mt-3 hidden text-balance text-base font-normal leading-relaxed text-muted md:block"
+			>
+				{m["navbar.privacy_note"]()}
+			</p>
 		</div>
 		<div class="h-56 md:h-72">
 			<Uploader class="h-full w-full" />
@@ -117,7 +122,9 @@
 					{@const s = worker[fileType]}
 					{@const { icon: Icon, accent } =
 						fileTypeAppearance[fileType]}
-					<div class="file-category-card inset-frame flex w-full flex-col gap-4">
+					<div
+						class="file-category-card inset-frame flex w-full flex-col gap-4"
+					>
 						<div
 							class="flex flex-wrap items-center justify-between gap-3 md:flex-col md:gap-4"
 						>
