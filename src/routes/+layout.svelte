@@ -5,14 +5,12 @@
 	import { page } from "$app/state";
 	import { rememberAppCenterReturn } from "#lib/util/app-center";
 
-	import { PUB_PLAUSIBLE_URL, PUB_HOSTNAME } from "$app/env/public";
-	import { DISABLE_ALL_EXTERNAL_REQUESTS, VERT_NAME } from "#lib/util/consts";
+	import { VERT_NAME } from "#lib/util/consts";
 	import * as Layout from "#lib/components/layout";
 	import * as Navbar from "#lib/components/layout/Navbar";
 	import { Settings } from "#lib/sections/settings/index.svelte";
 	import { files, isMobile, dropping } from "#lib/store/index.svelte";
 	import "#lib/css/app.scss";
-	import { browser } from "$app/env";
 	import { initStores } from "#lib/util/animation";
 	import { ToastManager } from "#lib/util/toast.svelte";
 	import { m } from "#lib/paraglide/messages";
@@ -22,11 +20,6 @@
 	const pageDescription =
 		"使用 VERT 快速转换图片、音频和文档。文件直接在设备上处理。";
 	let isAprilFools = $state(false);
-	let enablePlausible = $derived(
-		!!PUB_PLAUSIBLE_URL &&
-			Settings.instance.settings.plausible &&
-			!DISABLE_ALL_EXTERNAL_REQUESTS,
-	);
 
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	let scrollPositions = new Map<string, number>();
@@ -115,13 +108,6 @@
 			window.removeEventListener("resize", handleResize);
 		};
 	});
-
-	$effect(() => {
-		if (PUB_PLAUSIBLE_URL && !enablePlausible && browser) {
-			// reset pushState on opt-out so that plausible stops firing events on page navigation
-			history.pushState = History.prototype.pushState;
-		}
-	});
 </script>
 
 <svelte:head>
@@ -145,13 +131,6 @@
 	/>
 	<link rel="manifest" href="/manifest.json" />
 	<link rel="canonical" href="https://vert.sh/" />
-	{#if enablePlausible}
-		<script
-			defer
-			data-domain={PUB_HOSTNAME || "vert.sh"}
-			src="{PUB_PLAUSIBLE_URL}/js/script.js"
-		></script>
-	{/if}
 	{#if isAprilFools}
 		<style>
 			* {

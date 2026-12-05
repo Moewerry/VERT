@@ -15,9 +15,7 @@
 	import { onMount } from "svelte";
 	import { error } from "#lib/util/logger.svelte";
 	import { ToastManager } from "#lib/util/toast.svelte";
-	import { DISABLE_ALL_EXTERNAL_REQUESTS } from "#lib/util/consts";
 	import { addDialog } from "#lib/store/DialogProvider";
-	import { PUB_PLAUSIBLE_URL } from "$app/env/public";
 	import clsx from "clsx";
 
 	const { settings = $bindable() }: { settings: ISettings } = $props();
@@ -195,60 +193,6 @@
 			{m["settings.privacy.title"]()}
 		</h2>
 		<div class="flex flex-col gap-4">
-			{#if !DISABLE_ALL_EXTERNAL_REQUESTS && PUB_PLAUSIBLE_URL}
-				<div class="mb-4 flex flex-col gap-4">
-					<div class="flex flex-col gap-2">
-						<p class="text-base font-bold">
-							{m["settings.privacy.plausible.title"]()}
-						</p>
-						<p class="text-sm font-normal text-muted">
-							{@html sanitize(
-								link(
-									["plausible_link", "analytics_link"],
-									m[
-										"settings.privacy.plausible.description"
-									](),
-									[
-										"https://plausible.io/privacy-focused-web-analytics",
-										"https://ats.vert.sh/vert.sh",
-									],
-								),
-							)}
-						</p>
-					</div>
-					<div class="flex w-full flex-col gap-3">
-						<div class="flex w-full gap-3">
-							<button
-								onclick={() => (settings.plausible = true)}
-								aria-pressed={settings.plausible}
-								class={clsx(
-									"btn flex flex-1 items-center justify-center rounded-lg border border-[--border-accent-subtle] px-2 py-2 aria-pressed:bg-amber-100 aria-pressed:text-on-accent max-md:text-sm md:p-4",
-									!$effects && "!scale-100",
-								)}
-							>
-								<PlayIcon
-									class="mr-1.5 h-4 w-4 shrink-0 md:mr-2 md:h-6 md:w-6"
-								/>
-								{m["settings.privacy.plausible.opt_in"]()}
-							</button>
-
-							<button
-								onclick={() => (settings.plausible = false)}
-								aria-pressed={!settings.plausible}
-								class={clsx(
-									"btn flex flex-1 items-center justify-center rounded-lg border border-[--border-accent-subtle] px-2 py-2 aria-pressed:bg-amber-100 aria-pressed:text-on-accent max-md:text-sm md:p-4",
-									!$effects && "!scale-100",
-								)}
-							>
-								<PauseIcon
-									class="mr-1.5 h-4 w-4 shrink-0 md:mr-2 md:h-6 md:w-6"
-								/>
-								{m["settings.privacy.plausible.opt_out"]()}
-							</button>
-						</div>
-					</div>
-				</div>
-			{/if}
 			<div class="flex flex-col gap-4">
 				<div class="flex flex-col gap-2">
 					<p class="text-base font-bold">
@@ -264,14 +208,18 @@
 						<div class="text-sm text-accent">
 							{m["settings.privacy.cache.total_size"]()}
 						</div>
-						<div class="flex items-center gap-2 text-lg font-bold text-accent">
+						<div
+							class="flex items-center gap-2 text-lg font-bold text-accent"
+						>
 							{#if isLoadingCache && !cacheInfo}
 								<RefreshCwIcon size="16" class="animate-spin" />
 								{m["settings.privacy.cache.loading_cache"]()}
 							{:else}
 								<span>
 									{cacheInfo
-										? swManager.formatSize(cacheInfo.totalSize)
+										? swManager.formatSize(
+												cacheInfo.totalSize,
+											)
 										: "0 B"}
 								</span>
 							{/if}
@@ -281,7 +229,9 @@
 						<div class="text-sm text-accent">
 							{m["settings.privacy.cache.files_cached_label"]()}
 						</div>
-						<div class="flex items-center gap-2 text-lg font-bold text-accent">
+						<div
+							class="flex items-center gap-2 text-lg font-bold text-accent"
+						>
 							{#if isLoadingCache && !cacheInfo}
 								<RefreshCwIcon size="16" class="animate-spin" />
 								{m["settings.privacy.cache.loading_cache"]()}
@@ -358,6 +308,10 @@
 	}
 
 	.data-action:hover {
-		background-color: color-mix(in srgb, var(--bg-data-action) 90%, var(--fg-data-action));
+		background-color: color-mix(
+			in srgb,
+			var(--bg-data-action) 90%,
+			var(--fg-data-action)
+		);
 	}
 </style>

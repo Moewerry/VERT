@@ -213,12 +213,6 @@
 		},
 		"privacy": {
 			"title": "Soukromí a data",
-			"plausible": {
-				"title": "Plausible analytika",
-				"description": "Používáme [plausible_link]Plausible[/plausible_link], nástroj pro analytiku zaměřený na ochranu soukromí, ke shromažďování zcela anonymních statistik. Všechna data jsou anonymizována a agregována a nikdy nejsou odesílány nebo ukládány žádné identifikovatelné informace. Analytiku můžete zobrazit [analytics_link]zde[/analytics_link] a níže se můžete rozhodnout odhlásit.",
-				"opt_in": "Souhlasím",
-				"opt_out": "Odhlásit se"
-			},
 			"cache": {
 				"title": "Správa mezipaměti",
 				"description": "Ukládáme soubory konvertoru do mezipaměti vašeho prohlížeče, abyste je nemuseli stahovat pokaždé znovu, což zlepšuje výkon a snižuje využití dat.",
@@ -332,10 +326,6 @@
 			"list_stderr": "Výstup FFmpeg stderr z vaší úlohy (chybová zpráva)",
 			"list_video": "Skutečný video soubor (pokud je uděleno výslovné svolení)",
 			"footer": "Tyto informace jsou používány pouze pro účely diagnostiky problémů s konverzí. Skutečný video soubor bude shromážděn pouze tehdy, pokud nám k tomu udělíte svolení, kde bude použit pouze pro řešení problémů."
-		},
-		"analytics": {
-			"title": "Analytika",
-			"description": "Samostatně hostujeme instanci Plausible pro zcela anonymní a agregovanou analytiku. Plausible nepoužívá cookies a dodržuje všechny hlavní předpisy o ochraně osobních údajů (GDPR/CCPA/PECR). Z analytiky se můžete odhlásit v sekci \"Soukromí a data\" v [settings_link]nastavení[/settings_link] a přečíst si více o postupech ochrany soukromí Plausible [plausible_link]zde[/plausible_link]."
 		},
 		"local_storage": {
 			"title": "Lokální úložiště",

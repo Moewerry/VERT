@@ -184,12 +184,6 @@
 		},
 		"privacy": {
 			"title": "Privasi & data",
-			"plausible": {
-				"title": "Analitik Plausible",
-				"description": "Kami menggunakan [plausible_link]Plausible[/plausible_link], alat analitik yang berfokus pada privasi, untuk mengumpulkan statistik anonim sepenuhnya. Semua data dianonimkan dan diagregasi, tanpa informasi yang dapat diidentifikasi. Kamu dapat melihat analitiknya [analytics_link]di sini[/analytics_link] dan memilih untuk keluar di bawah.",
-				"opt_in": "Ikut serta",
-				"opt_out": "Tidak ikut"
-			},
 			"cache": {
 				"title": "Manajemen cache",
 				"description": "Kami menyimpan berkas konverter di browser agar kamu tidak perlu mengunduh ulang setiap kali, meningkatkan performa dan menghemat data.",

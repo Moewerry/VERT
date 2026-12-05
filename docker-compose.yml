@@ -7,8 +7,6 @@ services:
                 BUN_IMAGE: "docker.1ms.run/oven/bun:1.4.5"
                 CADDY_IMAGE: "docker.1ms.run/library/caddy:2-alpine"
                 NPM_REGISTRY: "https://mirrors.huaweicloud.com/repository/npm"
-                PUB_HOSTNAME: "localhost:80"
-                PUB_PLAUSIBLE_URL: ""
                 PUB_ENV: "production"
                 PUB_DISABLE_ALL_EXTERNAL_REQUESTS: "false"
         restart: unless-stopped

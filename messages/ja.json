@@ -176,12 +176,6 @@
 		},
 		"privacy": {
 			"title": "プライバシーとデータ",
-			"plausible": {
-				"title": "Plausible解析",
-				"description": "私たちはプライバシー重視の解析ツール[plausible_link]Plausible[/plausible_link]を使用しています。すべてのデータは匿名化・集計され、個人情報は一切収集・保存されません。統計情報は[analytics_link]こちら[/analytics_link]で確認でき、以下でオプトアウト可能です。",
-				"opt_in": "参加する",
-				"opt_out": "参加しない"
-			},
 			"cache": {
 				"title": "キャッシュ管理",
 				"description": "コンバーターファイルをブラウザにキャッシュして再ダウンロードを防ぎ、パフォーマンスを向上させます。",

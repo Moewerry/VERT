@@ -32,21 +32,6 @@
 				{@html sanitize(m["privacy.conversions.description"]())}
 			</p>
 
-			<h2 class="mb-2 mt-4 text-2xl">{m["privacy.analytics.title"]()}</h2>
-			<p class="mb-4">
-				{@html sanitize(
-					link(
-						["settings_link", "plausible_link"],
-						m["privacy.analytics.description"](),
-						[
-							"/settings",
-							"https://plausible.io/privacy-focused-web-analytics",
-						],
-						[false, true],
-					),
-				)}
-			</p>
-
 			<h2 class="mb-2 mt-4 text-2xl">
 				{m["privacy.local_storage.title"]()}
 			</h2>

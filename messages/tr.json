@@ -387,12 +387,6 @@
 		},
 		"privacy": {
 			"title": "Gizlilik & kişisel veriler",
-			"plausible": {
-				"title": "Plausible analytics",
-				"description": "Tamamen anonim istatistikler toplamak için gizliliğe odaklı bir analiz aracı olan [plausible_link]Plausible[/plausible_link]’ı kullanıyoruz. Tüm veriler anonimleştirilmiş ve birleştirilmiş şekilde işlenir; hiçbir kişisel veya tanımlanabilir bilgi gönderilmez ya da saklanmaz. Analitik verilerini [analytics_link]buradan[/analytics_link] görüntüleyebilir ve aşağıdan devre dışı bırakmayı seçebilirsiniz.",
-				"opt_in": "Etkinleştir",
-				"opt_out": "Devre dışı bırak"
-			},
 			"cache": {
 				"title": "Önbellek yönetimi",
 				"description": "Dönüştürücü dosyalarını tarayıcınızda önbelleğe alırız, böylece her seferinde yeniden indirmenize gerek kalmaz, performans artar ve veri kullanımı azalır.",
@@ -592,10 +586,6 @@
 			"list_stderr": "Dönüştürme işleminizin FFmpeg stderr çıktısı (hata mesajı)",
 			"list_video": "Gerçek video dosyası (açıkça izin verilmişse)",
 			"footer": "bu bilgiler yalnızca dönüştürme sorunlarını teşhis etmek amacıyla kullanılır. Gerçek video dosyası yalnızca bize izin verirseniz toplanır ve bu dosya yalnızca sorun giderme amacıyla kullanılır."
-		},
-		"analytics": {
-			"title": "Analitik",
-			"description": "Tamamen anonim ve toplu analizler için kendi bünyemizde barındırdığımız bir Plausible uygulaması kullanıyoruz. Plausible çerez kullanmaz ve tüm ana gizlilik düzenlemelerine (GDPR/CCPA/PECR) uygundur. [settings_link]ayarlar[/settings_link] içindeki \"Gizlilik ve veriler\" bölümünden analizlerden çıkabilir ve Plausible'ın gizlilik uygulamaları hakkında daha fazla bilgiyi [plausible_link]buradan[/plausible_link] okuyabilirsiniz."
 		},
 		"debugging": {
 			"title": "Hata Ayıklama",

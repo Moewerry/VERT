@@ -167,13 +167,7 @@
 			}
 		},
 		"privacy": {
-			"title": "Confidentialité",
-			"plausible": {
-				"title": "Analyses plausibles",
-				"description": "Nous utilisons [plausible_link]Plausible[/plausible_link], un outil d'analyse axé sur la confidentialité, pour recueillir des statistiques totalement anonymes. Toutes les données sont anonymisées et agrégées, et aucune information identifiable n'est transmise ni stockée. Vous pouvez consulter les analyses [analytics_link]ici[/analytics_link] et choisir de vous désinscrire ci-dessous.",
-				"opt_in": "Inscription",
-				"opt_out": "Désinscription"
-			}
+			"title": "Confidentialité"
 		}
 	},
 	"about": {

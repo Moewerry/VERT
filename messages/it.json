@@ -183,12 +183,6 @@
 		},
 		"privacy": {
 			"title": "Privacy e dati",
-			"plausible": {
-				"title": "Statistiche Plausible",
-				"description": "Utilizziamo [plausible_link]Plausible[/plausible_link], uno strumento di analisi focalizzato sulla privacy, per raccogliere statistiche completamente anonime. Tutti i dati sono anonimizzati e aggregati e nessuna informazione identificabile viene mai inviata o archiviata. Puoi visualizzare le statistiche [analytics_link]qui[/analytics_link] e scegliere di disattivare il tracciamento qui sotto.",
-				"opt_in": "Attiva tracciamento",
-				"opt_out": "Disattiva tracciamento"
-			},
 			"cache": {
 				"title": "Gestione della cache",
 				"description": "Memorizziamo i file del convertitore nella cache del tuo *browser* in modo che tu non debba riscaricarli ogni volta, migliorando le prestazioni e riducendo l'utilizzo dei dati.",

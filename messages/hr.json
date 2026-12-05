@@ -164,13 +164,7 @@
 			}
 		},
 		"privacy": {
-			"title": "Privatnost",
-			"plausible": {
-				"title": "Plausible analitike",
-				"description": "Mi koristimo [plausible_link]Plausible[/plausible_link], alat za analitiku koji je fokusiran na privatnost, da prikupimo potpuno anonimne statistike. Svi podatci su anonimizirani i prikupljeni bez ikakvih identificirajućih informacija spremljeno i poslano. Možete vidjeti analitike [analytics_link]ovdje[/analytics_link] i izabrati da ne sudjelujete ispod.",
-				"opt_in": "Sudjelujem",
-				"opt_out": "Ne sudjelujem"
-			}
+			"title": "Privatnost"
 		}
 	},
 	"about": {

@@ -201,12 +201,6 @@
 		},
 		"privacy": {
 			"title": "개인정보 및 데이터",
-			"plausible": {
-				"title": "Plausible analytics",
-				"description": "우리는 개인정보 보호에 초점을 둔 분석 도구인 [plausible_link]Plausible[/plausible_link]를 사용해 완전히 익명화된 통계를 수집합니다. 모든 데이터는 익명화되어 집계되며, 식별 가능한 정보는 전송되거나 보관되지 않습니다. 분석 결과는 [analytics_link]여기[/analytics_link]에서 확인할 수 있고, 아래에서 수집을 거부(opt-out)할 수 있습니다",
-				"opt_in": "수락",
-				"opt_out": "거부"
-			},
 			"cache": {
 				"title": "캐시 정리",
 				"description": "브라우저에 변환기 파일을 캐시하여 매번 다시 다운로드할 필요가 없도록 하여 최적화와 데이터 사용량을 줄입니다.",
@@ -303,10 +297,6 @@
 			"list_stderr": "작업의 FFmpeg stderr 출력 (오류 메시지)",
 			"list_video": "실제 비디오 파일 (명시적 권한이 부여된 경우)",
 			"footer": "이 정보는 오직 변환 문제를 진단하기 위해서만 사용됩니다. 실제 비디오 파일은 귀하가 수락한 경우에만 수집되며, 그 경우에도 오직 문제 해결을 위해서만 사용됩니다."
-		},
-		"analytics": {
-			"title": "분석",
-			"description": "저희는 완전히 익명화되고 집계된 분석을 위해 Plausible을 자체 호스팅합니다. Plausible는 쿠키를 사용하지 않으며 모든 주요 개인정보 보호 규정(GDPR/CCPA/PECR)을 준수합니다. \"개인정보 및 데이터\" 섹션에서 [settings_link]설정[/settings_link]을 통해 분석을 선택 해제할 수 있으며, Plausible의 개인정보 보호 관행에 대한 자세한 내용은 [plausible_link]여기[/plausible_link]에서 확인할 수 있습니다."
 		},
 		"local_storage": {
 			"title": "Local Storage",

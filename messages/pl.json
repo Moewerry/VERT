@@ -213,12 +213,6 @@
 		},
 		"privacy": {
 			"title": "Prywatność i dane",
-			"plausible": {
-				"title": "Analityka Plausible",
-				"description": "Używamy [plausible_link]Plausible[/plausible_link], skupionego na prywatności narzędzia analitycznego, w celu zebrania w pełni anonimowych statystyk. Wszystkie dane są anonimizowane i agregowane, a żadne wrażliwe informacje nigdy nie są przesyłane ani przechowywane. Możesz zobaczyć analitykę [analytics_link]tutaj[/analytics_link] oraz podjąć decyzję o zbieraniu danych poniżej.",
-				"opt_in": "Wyrażam zgodę",
-				"opt_out": "Rezygnuję"
-			},
 			"cache": {
 				"title": "Zarządzanie pamięcią podręczną",
 				"description": "W pamięci podręcznej przeglądarki przechowujemy pliki konwertera, abyś nie musiał ich ponownie pobierać za każdym razem, usprawniając wydajność i redukując wykorzystanie danych.",
@@ -332,10 +326,6 @@
 			"list_stderr": "Wyjście FFmpeg stderr twojego zadania (wiadomość błędu)",
 			"list_video": "Sam plik wideo (jeśli wyrażono na to zgodę)",
 			"footer": "Informacje te używane są jedynie w celu diagnozy problemu konwersji. Sam plik wideo przechowany będzie tylko i wyłącznie po wyrażeniu twojej zgody, gdzie będzie wykorzystywany jedynie w celu naprawy problemów."
-		},
-		"analytics": {
-			"title": "Analityka",
-			"description": "Samodzielnie hostujemy instancję Plausible do kompletnie anonimowych i agregowanych analiz. Plausible nie używa plików cookie i przestrzega wszystkich regulacji prywatności (GDPR/CCPA/PECR). Możesz zrezygnować z analityki w sekcji \"Prywatność i dane\" w zakładce [settings_link]ustawienia[/settings_link] oraz przeczytać więcej na temat praktyk prywatności Plausible [plausible_link]tutaj[/plausible_link]."
 		},
 		"local_storage": {
 			"title": "Lokalna Pamięć",

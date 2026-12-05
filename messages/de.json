@@ -213,12 +213,6 @@
 		},
 		"privacy": {
 			"title": "Datenschutz & Daten",
-			"plausible": {
-				"title": "Plausible Analytics",
-				"description": "Wir verwenden [plausible_link]Plausible[/plausible_link], ein datenschutzorientiertes Analysetool, um vollständig anonyme Statistiken zu sammeln. Alle Daten werden anonymisiert und aggregiert; es werden niemals identifizierbare Informationen gesendet oder gespeichert. Du kannst die Analysen [analytics_link]hier[/analytics_link] einsehen und dich unten abmelden.",
-				"opt_in": "Einwilligen",
-				"opt_out": "Ablehnen"
-			},
 			"cache": {
 				"title": "Cache-Verwaltung",
 				"description": "Wir speichern die Konverter-Dateien in deinem Browser-Cache, damit du sie nicht jedes Mal neu herunterladen musst. Das verbessert die Leistung und spart Datenvolumen.",
@@ -332,10 +326,6 @@
 			"list_stderr": "Die FFmpeg stderr-Ausgabe deines Jobs (Fehlermeldung)",
 			"list_video": "Die eigentliche Videodatei (nur bei ausdrücklicher Erlaubnis)",
 			"footer": "Diese Informationen werden ausschließlich zur Diagnose von Konvertierungsproblemen verwendet. Die eigentliche Videodatei wird nur gesammelt, wenn du uns die Erlaubnis dazu gibst, und dann auch nur zur Fehlerbehebung verwendet."
-		},
-		"analytics": {
-			"title": "Analysen",
-			"description": "Wir hosten selbst eine Plausible-Instanz für vollständig anonyme und aggregierte Analysen. Plausible verwendet keine Cookies und entspricht allen wichtigen Datenschutzbestimmungen (DSGVO/CCPA/PECR). Du kannst dich im Abschnitt „Datenschutz & Daten“ in den [settings_link]Einstellungen[/settings_link] von den Analysen abmelden und [plausible_link]hier[/plausible_link] mehr über die Datenschutzpraktiken von Plausible lesen."
 		},
 		"local_storage": {
 			"title": "Lokaler Speicher",

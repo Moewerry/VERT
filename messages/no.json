@@ -218,12 +218,6 @@
 		},
 		"privacy": {
 			"title": "Personvern og data",
-			"plausible": {
-				"title": "Plausible-analyse",
-				"description": "Vi bruker [plausible_link]Plausible[/plausible_link], et personvernfokusert analyseverktøy, for å samle helt anonyme statistikker. All data er anonymisert og aggregert, og ingen identifiserbar informasjon blir noen gang sendt eller lagret. Du kan se analysen [analytics_link]her[/analytics_link] og velge å melde deg ut nedenfor.",
-				"opt_in": "Meld inn",
-				"opt_out": "Meld ut"
-			},
 			"cache": {
 				"title": "Cache-håndtering",
 				"description": "Vi cacher konverteringsfilene i nettleseren din slik at du ikke trenger å laste dem ned på nytt hver gang, noe som forbedrer ytelsen og reduserer databruk.",
@@ -337,10 +331,6 @@
 			"list_stderr": "FFmpeg stderr-utdata fra jobben din (feilmelding)",
 			"list_video": "Selve videofilen (hvis eksplisitt tillatelse er gitt)",
 			"footer": "Denne informasjonen brukes kun til å diagnostisere konverteringsproblemer. Selve videofilen vil kun bli samlet inn hvis du gir oss tillatelse, og kun brukes til feilsøking."
-		},
-		"analytics": {
-			"title": "Analyse",
-			"description": "Vi hoster en Plausible-instans for helt anonym og aggregert analyse. Plausible bruker ikke informasjonskapsler og overholder alle viktige personvernregler (GDPR/CCPA/PECR). Du kan melde deg ut av analyse i \"Personvern og data\"-seksjonen i [settings_link]innstillinger[/settings_link] og lese mer om Plausibles personvernpraksis [plausible_link]her[/plausible_link]."
 		},
 		"local_storage": {
 			"title": "Lokal lagring",

@@ -213,12 +213,6 @@
 		},
 		"privacy": {
 			"title": "Privatnost i podaci",
-			"plausible": {
-				"title": "Plausible analitika",
-				"description": "Koristimo [plausible_link]Plausible[/plausible_link], alat fokusiran na privatnost. Podaci su potpuno anonimni i agregirani. Analitiku možete vidjeti [analytics_link]ovdje[/analytics_link] i isključiti ispod.",
-				"opt_in": "Uključi",
-				"opt_out": "Isključi"
-			},
 			"cache": {
 				"title": "Upravljanje cacheom",
 				"description": "Konverter se kešira u vašem pregledniku radi boljih performansi.",
@@ -332,10 +326,6 @@
 			"list_stderr": "FFmpeg stderr (poruka greške)",
 			"list_video": "Stvarni video zapis (samo uz vašu dozvolu)",
 			"footer": "Ove informacije se koriste samo za dijagnostiku. Sam video se prikuplja samo uz vašu dozvolu."
-		},
-		"analytics": {
-			"title": "Analitika",
-			"description": "Koristimo vlastitu Plausible instancu za potpuno anonimnu analitiku. Plausible ne koristi kolačiće i usklađen je sa svim glavnim zakonima o privatnosti. Možete isključiti analitiku u sekciji \"Privatnost i podaci\" u [settings_link]postavkama[/settings_link] i pročitati više [plausible_link]ovdje[/plausible_link]."
 		},
 		"local_storage": {
 			"title": "Lokalno skladištenje",

@@ -207,12 +207,6 @@
 		},
 		"privacy": {
 			"title": "Privacidad",
-			"plausible": {
-				"title": "Analíticas de Plausible",
-				"description": "Usamos [plausible_link]Plausible[/plausible_link], una herramienta de analíticas orientada a la privacidad para recopilar estadísticas completamente anónimas. Toda la información que recopilamos es anonimizada y agregada, y en ningún momento se envía ni se almacena información que permita identificarte. Puedes ver las estadísticas [analytics_link]aquí[/analytics_link] y excluirte de ellas a continuación:",
-				"opt_in": "Participar",
-				"opt_out": "No participar"
-			},
 			"cache": {
 				"title": "Administración de caché",
 				"description": "Guardamos en caché los archivos del convertidor en su navegador para que no tenga que volver a descargarlos cada vez, mejorando el rendimiento y reduciendo el uso de datos.",
@@ -304,10 +298,6 @@
 		}
 	},
 	"privacy": {
-		"analytics": {
-			"description": "Utilizamos una instancia de Plausible autoalojada para obtener análisis totalmente anónimos y agregados. Plausible no utiliza cookies y cumple con las principales normativas de privacidad (GDPR, CCPA y PECR). Puedes desactivar el análisis de datos en la sección «Privacidad y datos» dentro de los [settings_link]ajustes[/settings_link] y leer más sobre las prácticas de privacidad de Plausible [plausible_link]aquí[/plausible_link].",
-			"title": "Analítica"
-		},
 		"contact": {
 			"description": "Si tiene cualquier duda, envíanos un correo a: [email_link]hello@vert.sh[/email_link]. Si estás utilizando una instancia de VERT de terceros, por favor, contacta con el administrador de dicha instancia en su lugar.",
 			"title": "Contacto"

@@ -23,7 +23,7 @@ The build downloads Bun and Caddy base images from `docker.1ms.run`, then instal
 
 All Compose configuration values are declared directly in `docker-compose.yml`; no external environment-variable file is needed. To change a mirror or use an internal registry, edit `BUN_IMAGE`, `CADDY_IMAGE` and/or `NPM_REGISTRY` under `build.args` in that file. These settings select the download endpoints used by the build; the mirror services control their own upstream access.
 
-Site settings such as `PUB_HOSTNAME` and `PUB_DISABLE_ALL_EXTERNAL_REQUESTS` are also declared under `build.args` and are compiled into the site. Compose disables the site's optional analytics requests by default. After changing any build argument, run `./build_up_server.sh` to rebuild the image and start the updated service.
+This public edition contains no visit counter or analytics integration. Build-time settings are declared under `build.args`. After changing them, run `./build_up_server.sh` to rebuild and start the service.
 
 Manage the running service in BaoTa under **Docker → 容器编排**. If you create the Compose project in the panel, use the uploaded source directory as the build context. [BaoTa Compose documentation](https://docs.bt.cn/user-guide/docker/compose)
 
@@ -36,8 +36,6 @@ From the project directory, build a Docker image with the same domestic mirror d
 ```shell
 DOCKER_BUILDKIT=1 docker build --builder default -t vert-sh/vert \
     --build-arg PUB_ENV=production \
-    --build-arg PUB_HOSTNAME=localhost:80 \
-    --build-arg PUB_PLAUSIBLE_URL= \
     --build-arg PUB_DISABLE_ALL_EXTERNAL_REQUESTS=true .
 ```
 

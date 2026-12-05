@@ -213,12 +213,6 @@
 		},
 		"privacy": {
 			"title": "Privacidade e dados",
-			"plausible": {
-				"title": "Analytics Plausible",
-				"description": "Nós usamos [plausible_link]Plausible[/plausible_link], uma ferramenta de análise focada em privacidade, para coletar estatísticas completamente anônimas. Todos os dados são anonimizados e agregados, e nenhuma informação identificável é enviada ou armazenada. Você pode visualizar as análises [analytics_link]aqui[/analytics_link] e escolher optar por não participar abaixo.",
-				"opt_in": "Aceitar",
-				"opt_out": "Recusar"
-			},
 			"cache": {
 				"title": "Gerenciamento de cache",
 				"description": "Armazenamos em cache os arquivos do conversor no seu navegador para que você não precise baixá-los novamente toda vez, melhorando o desempenho e reduzindo o uso de dados.",
@@ -332,10 +326,6 @@
 			"list_stderr": "A saída stderr do FFmpeg do seu trabalho (mensagem de erro)",
 			"list_video": "O arquivo de vídeo real (se for dada permissão explícita)",
 			"footer": "Essas informações são usadas exclusivamente para o propósito de diagnosticar problemas de conversão. O arquivo de vídeo real só será coletado se você nos der permissão para isso, onde será usado apenas para solução de problemas."
-		},
-		"analytics": {
-			"title": "Analytics",
-			"description": "Hospedamos uma instância Plausible para análises completamente anônimas e agregadas. O Plausible não usa cookies e está em conformidade com todas as principais regulamentações de privacidade (GDPR/CCPA/PECR). Você pode optar por não participar das análises na seção \"Privacidade e dados\" em [settings_link]configurações[/settings_link] e ler mais sobre as práticas de privacidade do Plausible [plausible_link]aqui[/plausible_link]."
 		},
 		"local_storage": {
 			"title": "Armazenamento local",

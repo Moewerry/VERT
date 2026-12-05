@@ -7,7 +7,6 @@ export { default as Privacy } from "./Privacy.svelte";
 
 export interface ISettings {
 	filenameFormat: string;
-	plausible: boolean;
 	magickQuality: number; // images
 }
 
@@ -16,7 +15,6 @@ export class Settings {
 
 	public settings: ISettings = $state({
 		filenameFormat: "VERT_%name%",
-		plausible: true,
 		magickQuality: 90,
 	});
 
@@ -30,7 +28,6 @@ export class Settings {
 			const current = this.settings;
 			Object.assign(current, {
 				filenameFormat: saved.filenameFormat ?? current.filenameFormat,
-				plausible: saved.plausible ?? current.plausible,
 				magickQuality: saved.magickQuality ?? current.magickQuality,
 			} satisfies ISettings);
 		} catch {

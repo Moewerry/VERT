@@ -15,11 +15,11 @@ VERT converts files on your device. There's no need to upload files or wait for 
 
 ### What about analytics?
 
-We use [Plausible](https://plausible.io/privacy-focused-web-analytics), a privacy-focused analytics tool, to gather completely anonymous statistics. All data is anonymized and aggregated, and no identifiable information is ever sent or stored. You can view the analytics [here](https://ats.vert.sh/vert.sh) and choose to opt out in the [Settings](https://vert.sh/settings/) page.
+This public edition contains no visitor analytics, session replay, or heatmap collection.
 
 ### Is it possible to fully prevent VERT from making requests to external services?
 
-Set the `PUB_DISABLE_ALL_EXTERNAL_REQUESTS` environment variable to `true` **during build time** to disable requests to external services such as Plausible.
+Set the `PUB_DISABLE_ALL_EXTERNAL_REQUESTS` environment variable to `true` **during build time** to disable supported external integrations.
 
 ### What libraries does VERT use?
 

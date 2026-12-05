@@ -18,8 +18,6 @@
 | Variable                            | Example Value                   | Description |
 |-------------------------------------|---------------------------------|------------|
 | `PUB_ENV`                           | `production`                    | Application environment (required for SvelteKit static build) |
-| `PUB_HOSTNAME`                      | `vert.sh`                       | Hostname for analytics tracking |
-| `PUB_PLAUSIBLE_URL`                 | `https://plausible.example.com` | Plausible Analytics URL (leave empty to disable) |
 | `PUB_DISABLE_ALL_EXTERNAL_REQUESTS` | `false`                         | Set `true` to block all external requests |
 
 ### 4. Deploy

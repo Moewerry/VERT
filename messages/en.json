@@ -263,12 +263,6 @@
 		},
 		"privacy": {
 			"title": "Data management",
-			"plausible": {
-				"title": "Plausible analytics",
-				"description": "We use [plausible_link]Plausible[/plausible_link], a privacy-focused analytics tool, to gather completely anonymous statistics. All data is anonymized and aggregated, and no identifiable information is ever sent or stored. You can view the analytics [analytics_link]here[/analytics_link] and choose to opt out below.",
-				"opt_in": "Opt-in",
-				"opt_out": "Opt-out"
-			},
 			"cache": {
 				"title": "Cache management",
 				"description": "We cache the converter files on your browser so you don't have to re-download them every time, improving performance and reducing data usage.",
@@ -326,15 +320,11 @@
 		"title": "Privacy Policy",
 		"summary": {
 			"title": "Summary",
-			"description": "All conversions happen locally in your browser. VERT does not use cookies or trackers. The website is hosted on Coolify and uses a self-hosted Plausible instance for anonymous, aggregated analytics.<br/><br/>This policy applies to the official VERT instance at [vert_link]vert.sh[/vert_link]. Third-party instances may handle your data differently."
+			"description": "Files are converted locally in your browser without uploading them to a server. This public edition contains no visitor analytics, session replay, or heatmap collection."
 		},
 		"conversions": {
 			"title": "Conversions",
 			"description": "Image, document and audio conversions happen entirely on your device using WebAssembly tools such as ImageMagick, Pandoc and FFmpeg. Your files never leave your device during conversion."
-		},
-		"analytics": {
-			"title": "Analytics",
-			"description": "We self-host a Plausible instance for completely anonymous and aggregated analytics. Plausible does not use cookies and complies with all major privacy regulations (GDPR/CCPA/PECR). You can opt out of analytics in the \"Data management\" section in [settings_link]settings[/settings_link] and read more about Plausible's privacy practices [plausible_link]here[/plausible_link]."
 		},
 		"local_storage": {
 			"title": "Local Storage",

@@ -261,12 +261,6 @@
 		},
 		"privacy": {
 			"title": "数据管理",
-			"plausible": {
-				"title": "Plausible 分析",
-				"description": "我们使用[plausible_link]Plausible[/plausible_link]，一个注重隐私的分析工具，来收集完全匿名的统计数据。所有数据都是匿名和聚合的，不会发送或存储任何可识别信息。你可以在[analytics_link]这里[/analytics_link]查看分析数据，并在下方选择退出。",
-				"opt_in": "选择加入",
-				"opt_out": "选择退出"
-			},
 			"cache": {
 				"title": "缓存管理",
 				"description": "保存转换所需的文件，下次使用不用重复下载。",
@@ -324,15 +318,11 @@
 		"title": "隐私政策",
 		"summary": {
 			"title": "摘要",
-			"description": "所有转换都在你的浏览器本地进行。VERT 不使用 Cookie 或跟踪器。网站由 Coolify 托管，并使用自托管的 Plausible 实例进行匿名汇总分析。<br/><br/>本政策适用于[vert_link]vert.sh[/vert_link]上的官方 VERT 实例。第三方实例可能以不同方式处理你的数据。"
+			"description": "所有转换都在你的浏览器本地进行，文件无需上传到服务器。本开源版本不包含访问统计、会话回放或热力图采集。"
 		},
 		"conversions": {
 			"title": "转换",
 			"description": "图片、文档和音频转换都使用 ImageMagick、Pandoc 和 FFmpeg 等 WebAssembly 工具在你的设备上完成。转换期间，文件始终保留在你的设备上。"
-		},
-		"analytics": {
-			"title": "分析",
-			"description": "我们自托管 Plausible 实例用于完全匿名和聚合的分析。Plausible 不使用 cookie，并符合所有主要隐私法规（GDPR/CCPA/PECR）。你可以在[settings_link]设置[/settings_link]的“数据管理”部分选择退出分析，并在[plausible_link]这里[/plausible_link]阅读更多关于 Plausible 隐私实践的信息。"
 		},
 		"local_storage": {
 			"title": "本地存储",

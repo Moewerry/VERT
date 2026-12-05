@@ -213,12 +213,6 @@
 		},
 		"privacy": {
 			"title": "隱私權與資料",
-			"plausible": {
-				"title": "Plausible 分析",
-				"description": "我們使用[plausible_link]Plausible[/plausible_link]，一個注重隱私權的分析工具，來收集完全匿名的統計資料。所有資料都是匿名和彙總的，不會傳送或儲存任何可識別資訊。你可以在[analytics_link]這裡[/analytics_link]檢視分析資料，並在下方選擇退出。",
-				"opt_in": "選擇加入",
-				"opt_out": "選擇退出"
-			},
 			"cache": {
 				"title": "快取管理",
 				"description": "我們在瀏覽器中快取轉換器檔案，這樣你就不必每次都重新下載，從而提高效能並減少資料使用。",
@@ -326,10 +320,6 @@
 			"list_stderr": "你任務的 FFmpeg stderr 輸出（錯誤訊息）",
 			"list_video": "實際影片檔案（如果明確授權）",
 			"footer": "此資訊僅用於診斷轉換問題。只有在你明確授權的情況下，才會收集實際影片檔案，並且僅用於故障排除。"
-		},
-		"analytics": {
-			"title": "分析",
-			"description": "我們自託管 Plausible 執行個體用於完全匿名和彙總的分析。Plausible 不使用 cookie，並符合所有主要隱私權法規（GDPR/CCPA/PECR）。你可以在[settings_link]設定[/settings_link]的「隱私權與資料」部分選擇退出分析，並在[plausible_link]這裡[/plausible_link]閱讀更多關於 Plausible 隱私權實務的資訊。"
 		},
 		"local_storage": {
 			"title": "本機儲存",
